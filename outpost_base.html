@@ -75,24 +75,27 @@ footer{display:flex;gap:10px;padding:8px;background:#1b2018;border-top:2px solid
 <script>
 'use strict';
 /* =============== data =============== */
-const TS=32,MW=96,MH=64,W=MW*TS,H=MH*TS,N=MW*MH,MAXSUP=60;
+const TS=32,MW=96,MH=64,W=MW*TS,H=MH*TS,N=MW*MH;
 const U={
   worker:{name:'Worker',icon:'⛏️',hp:55,r:9,speed:88,dmg:4,range:8,cd:1.1,sight:7,gold:50,wood:0,sup:1,time:9,info:'Gathers, builds and repairs.'},
   footman:{name:'Footman',icon:'⚔️',hp:130,r:11,speed:78,dmg:13,range:8,cd:1,sight:7,gold:80,wood:0,sup:1,time:11,bonus:{knight:1.8},info:'Tough melee. Strong against knights.'},
   archer:{name:'Archer',icon:'🏹',hp:70,r:10,speed:84,dmg:10,range:150,cd:1.15,sight:8,gold:60,wood:35,sup:1,time:12,bonus:{footman:1.4},info:'Ranged. Strong against footmen.'},
-  knight:{name:'Knight',icon:'🐎',hp:185,r:13,speed:128,dmg:18,range:10,cd:1.1,sight:8,gold:140,wood:20,sup:2,time:16,bonus:{archer:1.7,catapult:2},info:'Fast. Crushes archers and catapults. Needs a Forge.'},
-  catapult:{name:'Catapult',icon:'🪨',hp:100,r:14,speed:48,dmg:36,range:270,minRange:70,cd:3.2,sight:8,gold:140,wood:110,sup:3,time:22,splash:48,vsB:2.6,info:'Siege. Splash damage, wrecks buildings. Weak up close.'}
+  knight:{name:'Knight',icon:'🐎',hp:185,r:13,speed:128,dmg:18,range:10,cd:1.1,sight:8,gold:140,wood:20,sup:2,time:16,req:'forge',bonus:{archer:1.7,catapult:2,ram:2},info:'Fast. Crushes archers and catapults. Needs a Forge.'},
+  catapult:{name:'Catapult',icon:'🪨',hp:100,r:14,speed:48,dmg:36,range:270,minRange:70,cd:3.2,sight:8,gold:140,wood:110,sup:3,time:22,machine:true,splash:48,vsB:2.6,info:'Siege. Splash damage, wrecks buildings. Weak up close.'},
+  crossbowman:{name:'Crossbowman',icon:'🔩',hp:75,r:10,speed:78,dmg:22,range:140,cd:2.2,sight:8,gold:90,wood:45,sup:1,time:14,bonus:{knight:1.8},info:'Slow, heavy shots. Strong against knights.'},
+  healer:{name:'Healer',icon:'✨',hp:60,r:10,speed:84,dmg:0,heal:8,range:110,cd:1,sight:8,gold:90,wood:40,sup:1,time:14,req:'forge',info:'Heals nearby units, but not rams and catapults. Does not fight. Needs a Forge.'},
+  ram:{name:'Ram',icon:'🐏',hp:320,r:14,speed:52,dmg:12,range:8,cd:1.6,sight:7,gold:120,wood:140,sup:3,time:22,machine:true,vsB:5,info:'Wrecks buildings up close. Weak against units.'}
 };
 const B={
   hq:{name:'Headquarters',icon:'🏰',hp:1500,size:4,sight:11,gold:350,wood:250,time:50,sup:10,trains:['worker'],info:'Trains workers. Drop-off for gold and wood.'},
   house:{name:'House',icon:'🏠',hp:350,size:2,sight:5,gold:0,wood:70,time:14,sup:8,info:'+8 supply.'},
-  barracks:{name:'Barracks',icon:'🛡️',hp:700,size:3,sight:7,gold:110,wood:80,time:24,trains:['footman','archer','knight'],info:'Trains footmen, archers and knights.'},
+  barracks:{name:'Barracks',icon:'🛡️',hp:700,size:3,sight:7,gold:110,wood:80,time:24,trains:['footman','archer','knight','crossbowman','healer'],info:'Trains footmen, archers, knights, crossbowmen and healers.'},
   tower:{name:'Tower',icon:'🗼',hp:500,size:2,sight:10,gold:80,wood:90,time:20,dmg:14,range:230,cd:1,info:'Shoots enemies in range.'},
-  forge:{name:'Forge',icon:'⚒️',hp:600,size:3,sight:6,gold:140,wood:90,time:25,info:'Upgrades. Unlocks knights and the workshop.'},
-  workshop:{name:'Workshop',icon:'⚙️',hp:600,size:3,sight:6,gold:150,wood:140,time:28,trains:['catapult'],req:'forge',info:'Trains catapults. Needs a Forge.'}
+  forge:{name:'Forge',icon:'⚒️',hp:600,size:3,sight:6,gold:140,wood:90,time:25,info:'Upgrades. Unlocks knights, healers and the workshop.'},
+  workshop:{name:'Workshop',icon:'⚙️',hp:600,size:3,sight:6,gold:150,wood:140,time:28,trains:['catapult','ram'],req:'forge',info:'Trains catapults and rams. Needs a Forge.'}
 };
 const MINE={name:'Gold mine',icon:'🪙',size:3,hp:1,sight:0};
-const UP={weapons:{name:'Weapons',icon:'🗡️',info:'+2 damage to all units'},armor:{name:'Armor',icon:'🥋',info:'-2 damage taken by units'}};
+const UP={weapons:{name:'Weapons',max:5,icon:'🗡️',info:'+2 damage to all units'},armor:{name:'Armor',max:3,icon:'🥋',info:'-2 damage taken by units'}};
 const upCost=l=>({gold:100+l*75,wood:50+l*50,time:28+l*8});
 const DIFF={
   easy:{workers:8,first:330,wave:6,grow:2,rate:.8,towers:1,barracks:1,gap:110},
@@ -127,7 +130,9 @@ function edgeDist(x,y,o){
   const h=half(o);return Math.hypot(Math.max(Math.abs(x-o.x)-h,0),Math.max(Math.abs(y-o.y)-h,0));
 }
 const own=(team,type)=>G.ents.filter(e=>e.team===team&&(!type||e.type===type));
-const supplyCap=t=>Math.min(MAXSUP,own(t).reduce((n,e)=>n+(isB(e)&&e.prog>=1?B[e.type].sup||0:0),0));
+/* the artifact channel drops packets above 4096 bytes, and two armies of 100 do not fit */
+const maxSupply=()=>G.mp&&room!==Direct?80:100;
+const supplyCap=t=>Math.min(maxSupply(),own(t).reduce((n,e)=>n+(isB(e)&&e.prog>=1?B[e.type].sup||0:0),0));
 const supplyUsed=t=>own(t).reduce((n,e)=>n+(isU(e)?U[e.type].sup:0)+(e.queue?e.queue.reduce((a,q)=>a+(U[q]?U[q].sup:0),0):0),0);
 const hasDone=(t,type)=>G.ents.some(e=>e.team===t&&e.type===type&&e.prog>=1);
 const afford=(t,c)=>G.res[t].gold>=c.gold&&G.res[t].wood>=c.wood;
@@ -169,39 +174,59 @@ const MAPS=[
     blob(16,20,5,3,1);
     blob(3,42,6,6,3);blob(20,60,9,5,3);blob(2,61,7,5,3);blob(22,47,3,3,3);
     blob(38,30,4,4,3);blob(34,56,5,4,3);blob(54,58,6,4,3);blob(5,8,7,7,3);blob(24,5,6,4,3);
+  }},
+  {name:'Random',draw(blob,rnd){
+    const between=(a,b)=>a+rnd()*(b-a),scatter=(n,v,rx0,rx1,ry0,ry1)=>{for(let i=0;i<n;i++)blob(between(0,MW),between(0,MH),between(rx0,rx1),between(ry0,ry1),v)};
+    scatter(between(2,4),1,3,8,3,7);                                          // lakes
+    scatter(between(1,3),2,7,11,2,3);scatter(between(1,3),2,2,3,7,10);        // ridges across and down
+    scatter(between(4,7),3,3,7,3,5);
+    blob(3,42,6,6,3);blob(20,60,9,5,3);blob(2,61,7,5,3);blob(22,47,3,3,3);    // the same first forests as on the other maps
   }}
 ];
-function makeMap(map){
+const RANDOM_MAP=MAPS.length-1,MAX_SEED=2147483646;
+const randomSeed=()=>1+Math.floor(Math.random()*MAX_SEED);
+/* walkable from the base to the enemy and to both outer mines over lanes two tiles wide, without felling trees */
+function allConnected(t){
+  const open=i=>i%MW<MW-1&&i<N-MW&&!t[i]&&!t[i+1]&&!t[i+MW]&&!t[i+MW+1],start=52*MW+15,goals=[11*MW+80,42*MW+33,31*MW+35],seenAt=new Uint8Array(N),todo=[start];
+  while(todo.length){
+    const i=todo.pop();
+    for(const j of [i-1,i+1,i-MW,i+MW])if(j>=0&&j<N&&!seenAt[j]&&open(j)){seenAt[j]=1;todo.push(j)}
+  }
+  return goals.every(i=>seenAt[i]);
+}
+function makeMap(map,seed){
   const t=Array(N).fill(0),wood=Array(N).fill(0);
-  let s=12345;const rnd=()=>(s=s*16807%2147483647)/2147483647;
-  const put=(x,y,v)=>{for(const [a,b] of [[x,y],[MW-1-x,MH-1-y]])if(inMap(a,b)){t[b*MW+a]=v;wood[b*MW+a]=v===3?60:0}};
+  let s=map===RANDOM_MAP?seed:12345;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  const put=(x,y,v)=>{for(const [a,b] of [[x,y],[MW-1-x,MH-1-y]])if(inMap(a,b)){t[b*MW+a]=v;wood[b*MW+a]=v===3?90:0}};
   const blob=(cx_,cy_,rx,ry,v)=>{for(let y=Math.floor(cy_-ry);y<=cy_+ry;y++)for(let x=Math.floor(cx_-rx);x<=cx_+rx;x++){const d=((x-cx_)/rx)**2+((y-cy_)/ry)**2;if(d<.75+rnd()*.35)put(x,y,v)}};
-  MAPS[map].draw(blob);
+  const clear=(x0,y0,w,h)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)put(x,y,0)};
+  do{
+    t.fill(0);wood.fill(0);MAPS[map].draw(blob,rnd);
+    clear(5,46,16,13);clear(33,42,9,8);clear(35,31,5,5); // the base and the two outer mines
+  }while(map===RANDOM_MAP&&!allConnected(t)); // rnd continues, so each try differs and the seed still fixes the result
   return{t,wood};
 }
 function add(type,team,x,y,done=true){
   const d=U[type]||B[type]||MINE;
   const e={id:G.nid++,type,team,x,y,hp:done?d.hp:d.hp*.1,maxhp:d.hp,prog:done?1:0,cd:0,order:null,q:[],ang:0,carry:0,ck:null,path:null};
   if(!U[type]){e.queue=[];e.qp=0;e.rally=null;e.tx=Math.round(x/TS-d.size/2);e.ty=Math.round(y/TS-d.size/2);stamp(e,e.id)}
-  if(type==='mine')e.gold=6000;
+  if(type==='mine')e.gold=9000;
   G.ents.push(e);byId.set(e.id,e);return e;
 }
 function stamp(e,v){const s=def(e).size;for(let y=0;y<s;y++)for(let x=0;x<s;x++)occ[(e.ty+y)*MW+e.tx+x]=v}
 const addB=(type,team,tx,ty,done)=>add(type,team,(tx+B_SIZE(type)/2)*TS,(ty+B_SIZE(type)/2)*TS,done);
 const B_SIZE=t=>(B[t]||MINE).size;
-function newGame(diff,map=mapNo){
-  const m=makeMap(map);
-  G={map,ents:[],nid:1,res:[{gold:250,wood:150},{gold:250,wood:150}],up:[{weapons:0,armor:0},{weapons:0,armor:0}],terr:m.t,wood:m.wood,explored:Array(N).fill(0),
+function newGame(diff,map=mapNo,seed=randomSeed()){
+  const m=makeMap(map,seed);
+  G={map,seed,ents:[],nid:1,res:[{gold:400,wood:250},{gold:400,wood:250}],up:[{weapons:0,armor:0},{weapons:0,armor:0}],terr:m.t,wood:m.wood,explored:Array(N).fill(0),
     t:0,over:null,auto:false,speed:1,paused:false,diff,aiT:0,shots:[],stats:[{made:0,killed:0},{made:0,killed:0}],ai:[{wave:0,next:0},{wave:0,next:DIFF[diff].first}]};
   byId=new Map();occ=new Int32Array(N);sel=[];groups={};fxs=[];mode=null;lastAlert=null;
-  // clear base areas
-  const clear=(x0,y0,w,h)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)for(const i of [y*MW+x,(MH-1-y)*MW+MW-1-x]){G.terr[i]=0;G.wood[i]=0}};
-  clear(5,46,16,13);clear(33,42,9,8);
   for(const team of [0,1]){
     const P=(x,y,s)=>team?[MW-x-s,MH-y-s]:[x,y];
     addB('hq',team,...P(9,50,4),true);
     addB('mine',-1,...P(6,45,3),true);
     addB('mine',-1,...P(35,44,3),true);
+    addB('mine',-1,...P(36,32,3),true);
     for(let i=0;i<5;i++){
       const p=P(14+i%2,49+i,1),w=add('worker',team,(p[0]+.5)*TS,(p[1]+.5)*TS);
       if(i<3)orderGather(w,nearestMine(w));else orderGather(w,null,'wood');
@@ -654,13 +679,41 @@ const UNIT={
     if(p!=='hit')M.ball(MAT.rock,e[0],0,e[2]+2.8,3.7,3.6,3.4,8,.14,4);
     M.box(MAT.rope,-10,0,8.6,1.2,1.2,6);M.tube(MAT.timber,[14,-5,9],[14,-5,27],.6,.6,5);M.tri(T.cloth,[14,-5,27],[14,-5,20],[5,-5,23.6]);
     for(const [x,y] of [[10.6,-1],[10,3],[8,0]])M.ball(MAT.rock,x,y,10,2.4,2.4,2.2,7,.14,x|0);
+  },
+  crossbowman(M,T,p,f){
+    const step=p==='walk'?Math.sin(f/6*2*Math.PI):0,X=p==='hit'?9-[3,2,1,.5,0][f]:9,Z=p==='hit'?20:16.5;legs(M,MAT.leather,step);
+    M.ball(T.cloth,0,0,15.6,4.3,5.2,6.4,10);M.tube(T.deep,[0,0,7.4],[0,0,13],5.6,4.4,10);M.tube(MAT.leather,[0,0,12],[0,0,13.6],4.8,4.8,10);
+    M.box(MAT.leather,-5.4,0,12,2.6,5,8);for(let i=0;i<3;i++)M.tube(MAT.pine,[-5.4,i*1.4-1.4,20],[-5.4,i*1.4-1.4,23],.4,.4,4);
+    face(M);M.ball(MAT.steel,-.3,0,27,4.1,4.1,3.6,10);M.tube(MAT.steel,[0,0,26.6],[0,0,27.3],6,5.6,12);
+    M.box(MAT.timber,X-1,0,Z-1,15,1.8,2);M.box(MAT.iron,X+5.4,0,Z-.6,1.4,2.6,2.2);
+    for(const s of [-1,1]){M.tube(MAT.steel,[X+5.6,0,Z+.6],[X+3,s*8,Z+.6],1,.6,6);M.tube(MAT.bone,[X+3,s*8,Z+.8],[p==='hit'?X+3:X-3,0,Z+1.2],.3,.3,3)}
+    if(p!=='hit'){M.tube(MAT.pine,[X-3,0,Z+1.6],[X+7,0,Z+1.6],.5,.5,5);M.tube(MAT.steel,[X+7,0,Z+1.6],[X+9.4,0,Z+1.6],.9,.1,5)}
+    arm(M,T.cloth,1,[X-4,1.6,Z-1]);arm(M,T.cloth,-1,[X+1.5,-1.4,Z-1]);
+  },
+  healer(M,T,p,f){
+    const step=p==='walk'?Math.sin(f/6*2*Math.PI):0,lift=p==='hit'?[3,6,7,5,2][f]:0,x=6+step,y=6.6;
+    for(const s of [-1,1])M.ball(MAT.boot,1+step*s*3,s*2.4,1.4,3,1.8,1.6,7);
+    M.tube(MAT.bone,[0,0,1.6],[0,0,14],6.6,4.4,12);M.ball(MAT.bone,0,0,16,4.2,5,5.6,10);M.tube(T.cloth,[0,0,12],[0,0,13.6],5,4.9,10);
+    M.box(T.cloth,5.2,0,4,1,3,9);M.box(T.cloth,4,0,14,1.4,3,6);cape(M,T,step,21.4,5);
+    face(M);M.ball(T.cloth,-1.4,0,26.4,4.1,4.3,4.8,10);M.tube(T.cloth,[0,0,19.4],[0,0,22.2],4.8,3.4,10);
+    M.tube(MAT.pine,[x,y,2+lift],[x,y,31+lift],.9,.8,6);M.tube(MAT.gold,[x,y,30+lift],[x,y,32+lift],1.2,2.2,8);M.ball(p==='hit'?MAT.glass:MAT.gold,x,y,34+lift,2.6,2.6,2.6,8);
+    arm(M,MAT.bone,1,[x,y,17+lift]);arm(M,MAT.bone,-1,p==='hit'?[8,-4,19+lift*.4]:[3-step*3,-6,12.6]);
+  },
+  ram(M,T,p,f){
+    const turn=p==='walk'?f/6*Math.PI/3:0,push=p==='hit'?[9,7,4,2,0][f]:0;
+    for(const s of [-1,1]){M.box(MAT.plank,0,s*7,6,34,2.6,3.2);for(const x of [-11,11])wheel(M,x,s*10.4,6,6,turn,2.6);
+      for(const x of [-14,0,14])M.box(MAT.timber,x,s*7,9,2.4,2.4,13);M.box(T.cloth,0,s*8.6,15,30,.8,4)}
+    for(const x of [-14,14])M.box(MAT.timber,x,0,6.4,2.6,14,2.4);
+    M.gable(T.roof,MAT.plank,0,0,22,38,24,10,'x',3);
+    M.tube(MAT.bark,[-15+push,0,13],[19+push,0,13],2.9,2.9,10);M.tube(MAT.iron,[19+push,0,13],[23+push,0,13],3.8,3.4,10);M.tube(MAT.steel,[23+push,0,13],[27+push,0,13],3.4,.6,10);
+    for(const x of [-9,9])M.tube(MAT.rope,[x+push,0,16],[x,0,24],.6,.6,5);
   }
 };
 const DIRS=16,FRAMES={idle:1,walk:6,hit:5,draw:1,chop:6,pick:6};
 const unitKey=(type,team,dir,pose,f,load='')=>type+team+'|'+dir+'|'+pose+f+load;
 function makeUnit(type,team,dir,pose,f,load){
   const M=new Model();UNIT[type](M,TEAM[team],pose,f,load);
-  return renderModel(M.spin(dir/DIRS*2*Math.PI,type==='catapult'?1.05:type==='knight'?.92:1.08),{ao:2.6,edge:.5});
+  return renderModel(M.spin(dir/DIRS*2*Math.PI,U[type].machine?1.05:type==='knight'?.92:1.08),{ao:2.6,edge:.5});
 }
 /* sprites are made ahead of need, a few milliseconds per frame */
 let warmList=null;
@@ -668,7 +721,7 @@ function warmUp(ms){
   if(!warmList){
     warmList=[];
     const poses={worker:[['walk','gold'],['walk','wood'],['chop'],['pick'],['walk'],['idle']],archer:[['hit'],['draw'],['walk'],['idle']]};
-    for(const type of ['catapult','knight','archer','footman','worker'])for(const [pose,load=''] of poses[type]||[['hit'],['walk'],['idle']])
+    for(const type of ['ram','healer','crossbowman','catapult','knight','archer','footman','worker'])for(const [pose,load=''] of poses[type]||[['hit'],['walk'],['idle']])
       for(let f=0;f<FRAMES[pose];f++)for(let dir=0;dir<DIRS;dir++)for(const team of [1,0])warmList.push([type,team,dir,pose,f,load]);
   }
   const end=performance.now()+ms;
@@ -887,11 +940,11 @@ function orderGather(e,m,kind,at){setOrder(e,gatherOrder(e,m,kind,at))}
 
 /* =============== combat =============== */
 function acquire(e,range,unitsFirst=true){
-  let best=null,score=1e9;
+  let best=null,score=1e9;if(def(e).heal)return null;
   for(const o of G.ents){
     if(o.team<0||o.team===e.team||o.hp<=0)continue;
     const d=edgeDist(e.x,e.y,o);if(d>range)continue;
-    const s=d+(unitsFirst&&isB(o)&&o.type!=='tower'&&e.type!=='catapult'?400:0)+(o.type==='worker'?30:0);
+    const s=d+(unitsFirst&&isB(o)&&o.type!=='tower'&&!def(e).vsB?400:0)+(e.type==='ram'&&isU(o)?400:0)+(o.type==='worker'?30:0);
     if(s<score){score=s;best=o}
   }
   return best;
@@ -907,7 +960,7 @@ function damage(o,amount,from){
   }
 }
 function retaliate(o,a){
-  if(!a||!isU(o)||o.type==='worker'||o.hp<=0)return;
+  if(!a||!isU(o)||o.type==='worker'||o.type==='healer'||o.hp<=0)return;
   const k=o.order&&o.order.k,cur=k==='attack'&&get(o.order.id);
   if(!o.order)o.order={k:'attack',id:a.id,auto:true,hx:o.x,hy:o.y};
   else if(cur&&isB(cur)&&isU(a)&&o.order.auto)o.order.id=a.id;
@@ -917,7 +970,8 @@ function strike(a,o){
   let dmg=t.dmg+(isU(a)?G.up[a.team].weapons*2:0);
   if(t.splash){G.shots.push({x:a.x,y:a.y,sx:a.x,sy:a.y,tx:o.x,ty:o.y,t:0,dur:.9,splash:t.splash,dmg,vsB:t.vsB,team:a.team,from:a.id});beep('shot');return}
   if(t.bonus&&t.bonus[o.type])dmg*=t.bonus[o.type];
-  if(isB(o)&&a.type==='archer')dmg*=.6;
+  if(isB(o)&&(a.type==='archer'||a.type==='crossbowman'))dmg*=.6;
+  if(isB(o)&&t.vsB)dmg*=t.vsB;
   damage(o,dmg,a.team);retaliate(o,a);
   if(t.range>30)fxs.push({k:'arrow',x:a.x,y:a.y,tx:o.x,ty:o.y,l:.18,m:.18});else fxs.push({k:'spark',x:o.x+(a.x-o.x)*.25,y:o.y+(a.y-o.y)*.25,l:.15,m:.15});
   if(onScreen(a.x,a.y)&&seen(a.x,a.y))beep(t.range>30?'shot':'hit');
@@ -937,8 +991,28 @@ function engage(e,o,dt,canMove=true){
 const nearestEdge=(e,o)=>{const h=half(o)+TS*.5;return[clamp(e.x,o.x-h,o.x+h),clamp(e.y,o.y-h,o.y+h)]};
 
 /* =============== simulation =============== */
+/* true while the healer is busy with a patient, so its order waits */
+function healStep(e,dt){
+  const u=U[e.type],o=e.order,hold=o&&o.k==='hold';
+  if(o&&!hold&&o.k!=='amove'&&o.k!=='patrol')return false;
+  e.scan=(e.scan||0)-dt;
+  if(e.scan<=0){
+    e.scan=.25;e.patient=null;let d=hold?u.range:u.sight*TS*.85;
+    for(const f of G.ents)if(f!==e&&f.team===e.team&&isU(f)&&!U[f.type].machine&&f.hp>0&&f.hp<f.maxhp){const q=Math.hypot(f.x-e.x,f.y-e.y);if(q<d){d=q;e.patient=f.id}}
+  }
+  const p=e.patient&&get(e.patient);if(!p||p.hp<=0||p.hp>=p.maxhp)return false;
+  const inRange=(x,y)=>Math.hypot(p.x-x,p.y-y)<=u.range;
+  if(!inRange(e.x,e.y)){if(hold)return false;travel(e,p.x,p.y,inRange,dt);return true}
+  e.path=null;e.ang=Math.atan2(p.y-e.y,p.x-e.x);
+  if(e.cd<=0){e.cd=u.cd;p.hp=Math.min(p.maxhp,p.hp+u.heal);fxs.push({k:'heal',x:p.x,y:p.y,l:.5,m:.5,c:'#8dff7a'})}
+  return true;
+}
 function unitStep(e,dt){
   const u=U[e.type];let o=e.order;
+  if(u.heal){
+    if(o&&o.k==='attack'){const f=get(o.id);if(!f){next(e);return}o=e.order={k:'amove',x:f.x,y:f.y}} // follows the army instead of fighting
+    if(healStep(e,dt))return;
+  }
   if(!o){
     if(e.type!=='worker'){e.scan=(e.scan||0)-dt;if(e.scan<=0){e.scan=.3;const f=acquire(e,u.sight*TS*.85);if(f)setOrder(e,{k:'attack',id:f.id,auto:true,hx:e.x,hy:e.y})}}
     return;
@@ -1108,15 +1182,15 @@ function update(dt){
 function train(b,type){
   const u=U[type],t=b.team,no=m=>{if(t===ME&&!G.auto)say(m,'no');return false};
   if(b.prog<1)return no('Still under construction');
-  if(type==='knight'&&!hasDone(t,'forge'))return no('Knights need a Forge');
+  if(u.req&&!hasDone(t,u.req))return no(`${u.name}s need a ${B[u.req].name}`);
   if(b.queue.length>=5)return no('Queue is full');
   if(!afford(t,u))return no(G.res[t].gold<u.gold?'Not enough gold':'Not enough wood');
-  if(supplyUsed(t)+u.sup>supplyCap(t))return no(supplyCap(t)>=MAXSUP?'Supply limit reached':'Build more houses');
+  if(supplyUsed(t)+u.sup>supplyCap(t))return no(supplyCap(t)>=maxSupply()?'Supply limit reached':'Build more houses');
   pay(t,u);b.queue.push(type);return true;
 }
 function research(b,k){
   const t=b.team,l=G.up[t][k],c=upCost(l);
-  if(b.prog<1||l>=3||G.ents.some(e=>e.team===t&&e.queue&&e.queue.includes(k)))return false;
+  if(b.prog<1||l>=UP[k].max||G.ents.some(e=>e.team===t&&e.queue&&e.queue.includes(k)))return false;
   if(!afford(t,c)||b.queue.length>=5){if(t===ME&&!G.auto)say('Not enough resources','no');return false}
   pay(t,c);b.queue.push(k);return true;
 }
@@ -1187,7 +1261,7 @@ function brain(t,p){
   if(builder&&pending.length<2){
     const cap=supplyCap(t),need=type=>{const s=findSpot(type,hq,t);if(s)place(type,t,s[0],s[1],[builder],false)};
     let want=null;
-    if(cap-supplyUsed(t)<=4&&cap<MAXSUP&&!pending.some(e=>e.type==='house'))want='house';
+    if(cap-supplyUsed(t)<=4&&cap<maxSupply()&&!pending.some(e=>e.type==='house'))want='house';
     else if(count('barracks')<1)want='barracks';
     else if(count('tower')<Math.min(1,p.towers)&&G.t>90)want='tower';
     else if(count('forge')<1&&army.length>=4)want='forge';
@@ -1198,19 +1272,24 @@ function brain(t,p){
   }
   // army
   const queued=type=>mineE.reduce((n,e)=>n+(e.queue?e.queue.filter(q=>q===type).length:0),0);
-  for(const b of done('workshop'))if(!b.queue.length&&count('catapult')+queued('catapult')<4)train(b,'catapult');
+  for(const b of done('workshop'))if(!b.queue.length){
+    const c=count('catapult')+queued('catapult'),m=count('ram')+queued('ram');
+    if(m<2&&c>m)train(b,'ram');else if(c<4)train(b,'catapult');
+  }
   const saving=(!count('forge')&&army.length>=6)||(done('forge').length&&!count('workshop')&&army.length>=9);
   if(!saving)for(const b of done('barracks')){
     if(b.queue.length>=2)continue;
     const f=count('footman')+queued('footman'),a=count('archer')+queued('archer'),k=count('knight')+queued('knight');
     let type=a<f?'archer':'footman';
     if(done('forge').length&&k<(f+a)*.4&&afford(t,U.knight))type='knight';
+    if(count('crossbowman')+queued('crossbowman')<G.ents.filter(e=>e.team===1-t&&e.type==='knight').length)type='crossbowman';
+    if(done('forge').length&&count('healer')+queued('healer')<Math.floor(army.length/8))type='healer';
     if(!afford(t,U[type]))type='footman';
     if(afford(t,U[type])&&supplyUsed(t)+U[type].sup<=supplyCap(t))train(b,type);
   }
   for(const b of done('forge'))if(!b.queue.length&&army.length>=6){
-    const k=G.up[t].weapons<=G.up[t].armor?'weapons':'armor';
-    if(G.up[t][k]<3&&afford(t,upCost(G.up[t][k]))&&R.gold>200)research(b,k);
+    const k=G.up[t].weapons<=G.up[t].armor||G.up[t].armor>=UP.armor.max?'weapons':'armor';
+    if(G.up[t][k]<UP[k].max&&afford(t,upCost(G.up[t][k]))&&R.gold>200)research(b,k);
   }
   // defend, then attack
   const bases=mineE.filter(isB);
@@ -1223,7 +1302,7 @@ function brain(t,p){
   const rally=nearestFree(hq.x+(t?-7:7)*TS,hq.y+(t?5:-5)*TS);
   const idle=army.filter(u=>!u.order),sup=idle.reduce((n,u)=>n+U[u.type].sup,0);
   const size=Math.min(p.wave+S.wave*p.grow,34);
-  if(G.t>=S.next&&(sup>=size||supplyUsed(t)>=MAXSUP-3&&sup>10)){
+  if(G.t>=S.next&&(sup>=size||supplyUsed(t)>=maxSupply()-3&&sup>10)){
     for(const u of idle)setOrder(u,{k:'amove',x:foe.x,y:foe.y,wave:true});
     S.wave++;S.next=G.t+p.gap;
     if(t===1&&!G.auto)say('The enemy army is on the march!','alert');
@@ -1302,7 +1381,7 @@ function clampCam(){
 function centerOn(x,y){cam.x=x-VW/cam.z/2;cam.y=y-VH/cam.z/2;clampCam()}
 function zoomAt(z,p){const w=toWorld(p);cam.z=clamp(z,.45,1.8);cam.x=w.x-p.x/cam.z;cam.y=w.y-p.y/cam.z;clampCam()}
 const onScreen=(x,y)=>x>cam.x&&x<cam.x+VW/cam.z&&y>cam.y&&y<cam.y+VH/cam.z;
-function setSel(ids){sel=ids.slice(0,60);mode=null;if(ids.length)beep('select')}
+function setSel(ids){sel=ids.slice(0,100);mode=null;if(ids.length)beep('select')}
 const sameOnScreen=e=>G.ents.filter(o=>o.team===ME&&o.type===e.type&&onScreen(o.x,o.y)).map(o=>o.id);
 let lastClick={t:0,id:0};
 function pick(p,shift,ctrl,touch){
@@ -1346,8 +1425,8 @@ function actions(){
   }else{
     const e=list[0],same=list.filter(b=>b.type===e.type&&b.prog>=1),d=B[e.type];
     const best=()=>[...same].sort((x,y)=>x.queue.length-y.queue.length)[0];
-    if(same.length&&d.trains)d.trains.forEach((t,i)=>{const u=U[t],lock=t==='knight'&&!hasDone(ME,'forge');a.push({k:'QWE'[i],n:u.name,i:u.icon,cost:u,lock,tip:u.info+` Supply ${u.sup}.`,f:()=>act({a:'train',id:best().id,u:t})})});
-    if(same.length&&e.type==='forge')Object.keys(UP).forEach((k,i)=>{const l=G.up[ME][k];if(l<3)a.push({k:'QW'[i],n:UP[k].name+' '+(l+1),i:UP[k].icon,cost:upCost(l),tip:UP[k].info,f:()=>act({a:'research',id:best().id,k})})});
+    if(same.length&&d.trains)d.trains.forEach((t,i)=>{const u=U[t],lock=u.req&&!hasDone(ME,u.req);a.push({k:'QWERT'[i],n:u.name,i:u.icon,cost:u,lock,tip:u.info+` Supply ${u.sup}.`,f:()=>act({a:'train',id:best().id,u:t})})});
+    if(same.length&&e.type==='forge')Object.keys(UP).forEach((k,i)=>{const l=G.up[ME][k];if(l<UP[k].max)a.push({k:'QW'[i],n:UP[k].name+' '+(l+1),i:UP[k].icon,cost:upCost(l),tip:UP[k].info,f:()=>act({a:'research',id:best().id,k})})});
     if(e.queue&&e.queue.length)a.push({k:'X',n:'Cancel',i:'↩️',tip:'Cancel the last queued item (full refund).',f:()=>act({a:'cancel',id:e.id})});
     if(e.prog<1)a.push({k:'X',n:'Cancel',i:'✖️',tip:'Cancel construction (75% refund).',f:()=>act({a:'scrap',id:e.id})});
   }
@@ -1369,7 +1448,7 @@ function ui(){
     if(e.type==='mine')h+=`${e.gold} gold left`;
     else{
       h+=`HP ${Math.ceil(e.hp)}/${e.maxhp}`;
-      if(isU(e))h+=` · Damage ${d.dmg+(G.up[e.team].weapons*2)} · Armor ${G.up[e.team].armor*2}${e.carry?` · carrying ${e.carry} ${e.ck}`:''}`;
+      if(isU(e))h+=` · ${d.heal?'Heals '+d.heal:'Damage '+(d.dmg+G.up[e.team].weapons*2)} · Armor ${G.up[e.team].armor*2}${e.carry?` · carrying ${e.carry} ${e.ck}`:''}`;
       if(e.prog<1)h+=`<br>Building ${Math.floor(e.prog*100)}% (right-click it with a worker to help)`;
       if(e.queue&&e.queue.length){const q=e.queue[0],time=UP[q]?upCost(G.up[e.team][q]).time:U[q].time;h+=`<br>${(U[q]||UP[q]).name} ${Math.floor(e.qp/time*100)}% · queued: ${e.queue.map(x=>(U[x]||UP[x]).icon).join('')}`}
       else if(isB(e)&&e.team===ME&&d.trains&&e.prog>=1)h+='<br>Right-click the map to set a rally point';
@@ -1505,7 +1584,7 @@ function drawUnit(e){
   if(e.type==='archer'&&pose==='hit')f=0;
   if(pose==='idle'&&load){pose='walk';f=0}
   if(!a.S||performance.now()-drawStart<10||sprites.has(unitKey(e.type,e.team,dir,pose,f,load)))a.S=unitSprite(e.type,e.team,dir,pose,f,load);
-  put(a.S,x,y+(e.type==='catapult'?4:6));
+  put(a.S,x,y+(U[e.type].machine?4:6));
   if(G.t-(e.hurt||-9)<.12)glow(x,y-4,u.r*1.5,'255,220,200',.3);
 }
 /* two drifting layers of light ripples over open water */
@@ -1633,7 +1712,7 @@ function card(html){$('card').innerHTML=html;$('over').style.display='flex';menu
 function closeCard(){$('over').style.display='none';menuOpen=false;sync()}
 const mapLabel=()=>'Map: '+MAPS[mapNo].name,tempoLabel=()=>'Speed: '+NET.speed+'×';
 const startButtons=()=>`${readSave()?'<button data-a="continue">Continue saved game</button>':''}<button data-a="map">${mapLabel()}</button><br><button data-a="mp">Two players</button><button data-a="easy">Easy</button><button data-a="normal">Normal</button><button data-a="hard">Hard</button><button data-a="demo">Watch demo</button>`;
-const help=`<h3>Goal</h3>Destroy the enemy headquarters. Workers gather 🪙 and 🪵, houses raise your supply, a Forge unlocks knights and catapults.
+const help=`<h3>Goal</h3>Destroy the enemy headquarters. Workers gather 🪙 and 🪵, houses raise your supply, a Forge unlocks knights, healers, catapults and rams.
 <h3>Mouse</h3>Drag to box-select · double-click or Ctrl-click selects all of a type · Shift adds<br>Right-click does the smart thing (move, attack, mine, chop, repair, rally) · Shift queues orders<br>Wheel zooms · middle-drag or Space+drag scrolls · minimap left = look, right = order
 <h3>Keys</h3>Arrows scroll · <b>A</b> attack-move · <b>M</b> move · <b>P</b> patrol · <b>H</b> hold · <b>S</b> stop<br><b>Q W E R T Y</b> build or train · <b>X</b> cancel · <b>Delete</b> demolish<br><b>F</b> army · <b>.</b> idle worker · <b>Space</b> jump to alert · <b>Tab</b> next type · <b>Pause</b> button or <b>Enter</b><br>Ctrl/Alt+1–9 saves a group, 1–9 recalls (twice to center)
 <h3>Touch</h3>Tap to select or order · drag to scroll · pinch to zoom · <b>Box</b> button to drag-select`;
@@ -1800,9 +1879,13 @@ let room=null,roomTried=false,lobbyOpen=false;
 const NET={role:null,peer:null,match:0,seq:0,ack:0,cmds:[],applying:false,msg:[0,''],seenMsg:0,last:0,speed:1,wait:0};
 /* PeerJS refuses messages of 16300 bytes, the artifact channel stops at 4096 */
 const maxPacket=()=>room===Direct?15000:4090;
-const TYPE_IDS=['worker','footman','archer','knight','catapult','hq','house','barracks','tower','forge','workshop','mine'];
-const treeLists=[];
-const trees=()=>treeLists[G.map]||(treeLists[G.map]=makeMap(G.map).t.reduce((a,v,i)=>(v===3&&a.push(i),a),[]));
+const TYPE_IDS=['worker','footman','archer','knight','catapult','hq','house','barracks','tower','forge','workshop','mine','crossbowman','healer','ram'];
+let treeList=[],treeMap='';
+function trees(){
+  const map=G.map+':'+G.seed;
+  if(map!==treeMap){treeMap=map;treeList=makeMap(G.map,G.seed).t.reduce((a,v,i)=>(v===3&&a.push(i),a),[])}
+  return treeList;
+}
 const b64=a=>btoa(String.fromCharCode(...a)),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const myPeer=()=>{const p=room&&room.peers().find(p=>p.sameTab);return p&&p.peer};
 const publish=o=>{if(room)room.presence(o).catch(()=>{})};
@@ -1848,7 +1931,7 @@ function pack(){
   const list=trees(),bits=new Uint8Array(Math.ceil(list.length/8));
   list.forEach((i,k)=>{if(G.terr[i]!==3)bits[k>>3]|=1<<(k&7)});
   const arrows=fxs.filter(f=>f.k==='arrow'&&!f.sent).slice(-10).map(f=>(f.sent=true,[f.x,f.y,f.tx,f.ty].map(Math.round)));
-  return{m:NET.match,map:G.map,sp:G.speed,ack:NET.ack,t:Math.round(G.t*10)/10,r:[G.res[1].gold,G.res[1].wood],up:G.up,pz:G.paused,
+  return{m:NET.match,map:G.map,sd:G.seed,sp:G.speed,ack:NET.ack,t:Math.round(G.t*10)/10,r:[G.res[1].gold,G.res[1].wood],up:G.up,pz:G.paused,
     w:G.over?(G.over==='win'?0:1):null,st:G.stats[1],mg:NET.msg,e:b64(bytes),q,tr:b64(bits),ar:arrows,
     sh:G.shots.slice(-8).map(s=>[s.sx,s.sy,s.tx,s.ty,s.t*100].map(Math.round))};
 }
@@ -1865,7 +1948,7 @@ const int=v=>Math.floor(Number(v))||0;
 const levels=u=>({weapons:int(u.weapons),armor:int(u.armor)});
 function unpack(s){
   if(s.m!==NET.match){ // first packet of a match
-    NET.match=s.m;NET.seenMsg=s.mg[0];ME=1;newGame('normal',MAPS[s.map]?s.map:0);G.mp=true;G.speed=speeds.includes(s.sp)?s.sp:1;G.ents=[];byId=new Map();occ=new Int32Array(N);lobbyOpen=false;closeCard();
+    NET.match=s.m;NET.seenMsg=s.mg[0];ME=1;newGame('normal',MAPS[s.map]?s.map:0,clamp(int(s.sd),1,MAX_SEED));G.mp=true;G.speed=speeds.includes(s.sp)?s.sp:1;G.ents=[];byId=new Map();occ=new Int32Array(N);lobbyOpen=false;closeCard();
     NET.fresh=true;say('You are RED, starting top right. Destroy the blue headquarters.');
   }
   NET.last=performance.now();
@@ -2092,7 +2175,7 @@ function resize(){
   VW=r.width;VH=r.height;cv.width=VW*d;cv.height=VH*d;clampCam();
 }
 function restore(saved){
-  newGame(saved.G.diff,saved.G.map||0);
+  newGame(saved.G.diff,saved.G.map||0,saved.G.seed);
   G=saved.G;G.map=G.map||0;byId=new Map(G.ents.map(e=>[e.id,e]));occ=new Int32Array(N);
   for(const e of G.ents)if(!isU(e))stamp(e,e.id);
   cam=saved.cam;groups=saved.groups||{};clampCam();buildTerrain();updateFog();
