@@ -1,4 +1,4 @@
-// Colors of the two sides, and the models and sprites of the buildings and the gold mine.
+// Colors of the two sides, the models and sprites of the buildings, and the model of the gold mine.
 const TEAM=[{c:'#4a9cf0',l:'#86c2ff',d:'#215a93',x:'#143a60'},{c:'#de5145',l:'#ff8d7f',d:'#8f2c23',x:'#5a1a15'}];
 TEAM[0].roof=mat('#336ba6','shingle');TEAM[1].roof=mat('#a63a2f','shingle');
 for(const T of TEAM){T.cloth=mat(T.c);T.deep=mat(T.d);T.light=mat(T.l)}
