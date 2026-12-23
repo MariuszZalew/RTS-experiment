@@ -1,4 +1,4 @@
-/* =============== simulation =============== */
+// Simulation: one time step of all units, buildings and shots.
 /* true while the healer is busy with a patient, so its order waits */
 function healStep(e,dt){
   const u=U[e.type],o=e.order,hold=o&&o.k==='hold';

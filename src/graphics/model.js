@@ -1,4 +1,4 @@
-/* =============== models: triangle lists, lit and rasterized once into sprites =============== */
+// Models: triangle lists, lit and rasterized once into sprites. Holds the materials and the sprite cache.
 const VIEW_Y=.8,VIEW_Z=.6;      // camera tilt: ground depth keeps 80%, height shows 60%
 const SUN=[-.52,.4,.755],SUN_U=[.61,.793,0],SUN_V=[-.598,.46,-.656]; // light direction and its shadow plane
 const RES=2,SS=2;               // sprite pixels per map pixel, samples per sprite pixel

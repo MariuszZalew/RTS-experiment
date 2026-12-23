@@ -1,4 +1,4 @@
-/* =============== main loop =============== */
+// Main loop: one frame, window size, load of a saved game, and the start of the page.
 let last=performance.now(),acc=0;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;

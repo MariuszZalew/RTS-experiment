@@ -1,4 +1,4 @@
-/* =============== drawing =============== */
+// Drawing of a frame: fog, water, scenery, units, effects, selection marks and minimap.
 function updateFog(){
   vis.fill(0);
   for(const e of G.ents){

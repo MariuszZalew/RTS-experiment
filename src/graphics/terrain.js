@@ -1,4 +1,4 @@
-/* =============== terrain art =============== */
+// Terrain art: the painted ground with stumps and rubble, and the noise that all graphics use.
 const hash=(x,y,n=0)=>{let h=(x*374761393+y*668265263+n*1442695041)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
 function noise(x,y){
   const xi=Math.floor(x),yi=Math.floor(y),a=x-xi,b=y-yi,u=a*a*(3-2*a),v=b*b*(3-2*b);

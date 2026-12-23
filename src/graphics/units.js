@@ -1,4 +1,4 @@
-/* ---- people, horses and machines; forward is +x ---- */
+// Models and sprites of people, horses and machines; forward is +x.
 const lerp=(a,b,k)=>a+(b-a)*k;
 function limb(M,mt,a,b,r0,r1,bend=[0,0,0]){const m=[0,1,2].map(i=>(a[i]+b[i])/2+bend[i]);M.tube(mt,a,m,r0,(r0+r1)/2,7);M.tube(mt,m,b,(r0+r1)/2,r1,7)}
 function legs(M,mt,step,lift=0){

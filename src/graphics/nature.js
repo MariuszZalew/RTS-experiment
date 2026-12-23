@@ -1,4 +1,4 @@
-/* ---- trees and crags ---- */
+// Sprites of trees and crags.
 const LEAF=['#4f7f35','#5d8c3a','#40702f','#6f9440'].map(c=>mat(c,'leaf')),NEEDLE=['#2f5e38','#386a3c','#28533a'].map(c=>mat(c,'needle'));
 const TREES=12,CRAGS=14;
 const treeSprite=i=>cached('tree'+i,()=>{

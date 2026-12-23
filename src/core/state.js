@@ -1,4 +1,4 @@
-/* =============== state =============== */
+// Shared state: canvases, the current game, camera, selection, input state and interface flags.
 const $=id=>document.getElementById(id);
 const cv=$('game'),cx=cv.getContext('2d'),mm=$('mini'),mx=mm.getContext('2d');
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};

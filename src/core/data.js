@@ -1,4 +1,4 @@
-/* =============== data =============== */
+// Game data: map size, units, buildings, upgrades and difficulty levels.
 const TS=32,MW=96,MH=64,W=MW*TS,H=MH*TS,N=MW*MH;
 const U={
   worker:{name:'Worker',icon:'⛏️',hp:55,r:9,speed:88,dmg:4,range:8,cd:1.1,sight:7,gold:50,wood:0,sup:1,time:9,info:'Gathers, builds and repairs.'},

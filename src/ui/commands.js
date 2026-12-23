@@ -1,4 +1,4 @@
-/* =============== player commands =============== */
+// Player commands: what a click on the map orders, and which entities the player sees.
 const selected=()=>sel.map(get).filter(Boolean);
 const commandable=()=>selected().filter(e=>e.team===ME);
 function formation(units,x,y){

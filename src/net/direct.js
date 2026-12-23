@@ -1,6 +1,4 @@
-/* ---- direct connection for the downloaded file (no artifact channel) ----
-   Same shape as the artifact's channel, carried over a WebRTC data link.
-   A public PeerJS server only introduces the two browsers by game code. */
+// Two players: direct connection for the downloaded file, which has no artifact channel.
 const Direct={peer:null,conn:null,me:'HOST',mine:{},theirs:null,cb:null,code:'',status:'',heard:0,friend:null,tried:0,
   peers(){const l=[{peer:this.me,sameTab:true,presence:this.mine}];if(this.theirs)l.push({peer:this.me==='HOST'?'GUEST':'HOST',sameTab:false,presence:this.theirs});return l},
   onPeers(f){this.cb=f},

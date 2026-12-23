@@ -1,4 +1,4 @@
-/* =============== pathfinding =============== */
+// Pathfinding, and the movement of a unit along its path.
 function lineClear(x0,y0,x1,y1,r){
   const d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/8)||1,ox=d?-(y1-y0)/d*r*.8:0,oy=d?(x1-x0)/d*r*.8:0;
   for(let i=1;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(!freeAt(x,y)||!freeAt(x+ox,y+oy)||!freeAt(x-ox,y-oy))return false}

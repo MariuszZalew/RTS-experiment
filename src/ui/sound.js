@@ -1,4 +1,4 @@
-/* =============== sound =============== */
+// Sound effects, and the short message at the top of the game area.
 let ac=null,sndAt={};
 function beep(name){
   if(muted||NET.applying)return;

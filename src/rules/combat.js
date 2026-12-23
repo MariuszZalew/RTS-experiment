@@ -1,4 +1,4 @@
-/* =============== combat =============== */
+// Combat: choice of a target, strikes, damage and retaliation.
 function acquire(e,range,unitsFirst=true){
   let best=null,score=1e9;if(def(e).heal)return null;
   for(const o of G.ents){

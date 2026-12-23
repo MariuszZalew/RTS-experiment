@@ -1,4 +1,4 @@
-/* =============== map & world =============== */
+// Maps and world: the map list, the map generator, new entities and the start of a new game.
 const MAPS=[
   {name:'Lake',draw(blob){
     blob(47.5,31.5,8,6,1);                    // central lake

@@ -1,4 +1,4 @@
-/* =============== helpers =============== */
+// Helpers that all parts use: entity lookup, tiles, distances, supply and costs.
 const get=id=>byId.get(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const tile=v=>Math.floor(v/TS);

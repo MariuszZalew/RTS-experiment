@@ -1,4 +1,4 @@
-/* =============== command card =============== */
+// Command card: the buttons for the selection, its information, and the numbers in the top bar.
 const price=c=>[c.gold?'🪙'+c.gold:'',c.wood?'🪵'+c.wood:''].filter(Boolean).join(' ');
 function actions(){
   const list=commandable(),a=[];if(!list.length)return a;

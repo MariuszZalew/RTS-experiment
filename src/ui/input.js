@@ -1,4 +1,4 @@
-/* =============== input =============== */
+// Input: mouse, touch, minimap and keyboard.
 const pos=ev=>{const r=cv.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top}};
 function clickOrder(p,shift){
   const w=toWorld(p);

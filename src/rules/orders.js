@@ -1,4 +1,4 @@
-/* =============== orders =============== */
+// Unit orders: set, queue and finish an order, and choose a mine or a tree.
 function setOrder(e,o){e.order=o;e.path=null;e.work=0;e.stuck=0}
 function give(e,o,queue){if(queue&&e.order&&e.order.k!=='hold'){if(e.q.length<12)e.q.push(o)}else{e.q=[];setOrder(e,o)}}
 function next(e){setOrder(e,e.q.shift()||null)}

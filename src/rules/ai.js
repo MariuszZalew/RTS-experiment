@@ -1,4 +1,4 @@
-/* =============== computer player =============== */
+// Computer player: economy, construction, army, defense and attack.
 function findSpot(type,hq,team){
   const s=B[type].size,dir=team?-1:1,bx=hq.tx+(type==='tower'?3*dir+1:0),by=hq.ty+(type==='tower'?-3*dir+1:0);
   for(let r=type==='tower'?2:5;r<20;r++){

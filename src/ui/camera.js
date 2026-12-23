@@ -1,4 +1,4 @@
-/* =============== camera & selection =============== */
+// Camera and selection: scroll, zoom, click, box, army and idle workers.
 const toWorld=p=>({x:cam.x+p.x/cam.z,y:cam.y+p.y/cam.z});
 function clampCam(){
   const w=VW/cam.z,h=VH/cam.z;

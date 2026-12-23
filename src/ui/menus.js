@@ -1,4 +1,4 @@
-/* =============== menus =============== */
+// Menus: start, pause and result cards, autosave, game speed and the buttons in the top bar.
 const clock=()=>Math.floor(G.t/60)+':'+String(Math.floor(G.t%60)).padStart(2,'0');
 let menuOpen=false;
 function card(html){$('card').innerHTML=html;$('over').style.display='flex';menuOpen=true;drag=null;keys={}}

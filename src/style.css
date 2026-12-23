@@ -1,3 +1,4 @@
+/* Styles of the page: top bar, game area, cards, and the footer with minimap, selection and commands. */
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#0d100c;color:#ece7d5;font:13px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 #app{display:flex;flex-direction:column;height:100%}

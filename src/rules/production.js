@@ -1,4 +1,4 @@
-/* =============== production & building =============== */
+// Production and building: train, research, cancel, demolish and place.
 function train(b,type){
   const u=U[type],t=b.team,no=m=>{if(t===ME&&!G.auto)say(m,'no');return false};
   if(b.prog<1)return no('Still under construction');
