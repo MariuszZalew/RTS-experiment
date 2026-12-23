@@ -8,5 +8,5 @@ export function build() {
   return read('index.html').replace(/^@include (.+)\n/gm, (line, path) => read(path));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url))
+if (fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))
   fs.writeFileSync(new URL('outpost_base.html', import.meta.url), build());
