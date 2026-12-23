@@ -415,7 +415,7 @@ const put=(S,x,y)=>cx.drawImage(sharp?S.cv:S.lo,x+S.x,y+S.y,S.w,S.h);
 const sprites=new Map();
 function cached(key,make){let s=sprites.get(key);if(!s)sprites.set(key,s=make());return s}
 
-// Colors of the two sides, and the models of the buildings and the gold mine.
+// Colors of the two sides, and the models and sprites of the buildings and the gold mine.
 const TEAM=[{c:'#4a9cf0',l:'#86c2ff',d:'#215a93',x:'#143a60'},{c:'#de5145',l:'#ff8d7f',d:'#8f2c23',x:'#5a1a15'}];
 TEAM[0].roof=mat('#336ba6','shingle');TEAM[1].roof=mat('#a63a2f','shingle');
 for(const T of TEAM){T.cloth=mat(T.c);T.deep=mat(T.d);T.light=mat(T.l)}
@@ -577,7 +577,7 @@ function buildingSprite(type,team,stage=4){
   });
 }
 
-// Models and sprites of people, horses and machines; forward is +x.
+// Models and sprites of people, horses and machines. Forward is +x.
 const lerp=(a,b,k)=>a+(b-a)*k;
 function limb(M,mt,a,b,r0,r1,bend=[0,0,0]){const m=[0,1,2].map(i=>(a[i]+b[i])/2+bend[i]);M.tube(mt,a,m,r0,(r0+r1)/2,7);M.tube(mt,m,b,(r0+r1)/2,r1,7)}
 function legs(M,mt,step,lift=0){
@@ -1874,7 +1874,7 @@ addEventListener('keyup',ev=>delete keys[ev.key.toLowerCase()]);
 addEventListener('blur',()=>{keys={};mouse.in=false});
 document.addEventListener('mouseleave',()=>mouse.in=false);
 
-// Two players: orders of the guest, and packets with the game state from the host.
+// Player orders: run them here, or send them to the host. Two players: packets with the game state.
 let room=null,roomTried=false,lobbyOpen=false;
 const NET={role:null,peer:null,match:0,seq:0,ack:0,cmds:[],applying:false,msg:[0,''],seenMsg:0,last:0,speed:1,wait:0};
 /* PeerJS refuses messages of 16300 bytes, the artifact channel stops at 4096 */
@@ -2088,7 +2088,7 @@ setInterval(()=>{
   if(Date.now()-Direct.heard>15000){Direct.conn=null;c.close();Direct.dropped()}
 },2000);
 
-// Two players: lobby, start and end of a match, and the time steps of the host.
+// Two players: connection, lobby, start and end of a match, and the time steps of the host.
 function leaveMatch(keepLink){
   if(NET.role)publish({mp:null,s:null,cmds:null});
   if(!keepLink&&room===Direct&&(NET.role||Direct.peer))Direct.close();

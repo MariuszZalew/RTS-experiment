@@ -1,4 +1,4 @@
-// Two players: lobby, start and end of a match, and the time steps of the host.
+// Two players: connection, lobby, start and end of a match, and the time steps of the host.
 function leaveMatch(keepLink){
   if(NET.role)publish({mp:null,s:null,cmds:null});
   if(!keepLink&&room===Direct&&(NET.role||Direct.peer))Direct.close();

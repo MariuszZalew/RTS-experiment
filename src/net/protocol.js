@@ -1,4 +1,4 @@
-// Two players: orders of the guest, and packets with the game state from the host.
+// Player orders: run them here, or send them to the host. Two players: packets with the game state.
 let room=null,roomTried=false,lobbyOpen=false;
 const NET={role:null,peer:null,match:0,seq:0,ack:0,cmds:[],applying:false,msg:[0,''],seenMsg:0,last:0,speed:1,wait:0};
 /* PeerJS refuses messages of 16300 bytes, the artifact channel stops at 4096 */

@@ -1,4 +1,4 @@
-// Tests of the build: outpost_base.html is the current build of src/, and each file of src/ is in it.
+// Tests of the build: outpost_base.html is the current build of src/, holds each file of src/ and says that it is generated.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
