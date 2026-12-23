@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!-- Page of the game: the markup, and the load order of all other files. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Outpost: Mini RTS Demo</title>
+<meta name="claude:search" content="A real-time strategy game in the browser. Gather gold and wood, build a base, train footmen, archers, knights and catapults, research upgrades and destroy the computer opponent. Top-down map with fog of war, a minimap, three difficulty levels, a self-playing demo and a two-player mode.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+@include style.css
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <b title="Gold">🪙 <span id="gold"></span></b><b title="Wood">🪵 <span id="wood"></span></b><b title="Supply used / available">🏠 <span id="pop"></span></b><span id="clock"></span>
+  <span class="sp"></span>
+  <button id="bIdle" title="Next idle worker ( . )">Idle: 0</button>
+  <button id="bArmy" title="Select whole army (F)">Army</button>
+  <button id="bBox" title="Touch: drag draws a selection box">Box</button>
+  <button id="bAuto" title="Let the computer play your side">Auto</button>
+  <button id="bSpeed" title="Game speed (+ / -)">1×</button>
+  <button id="bPause">Pause</button>
+  <button id="bSound" title="Sound on/off">🔊</button>
+  <button id="bMenu" title="Menu (Esc)">Menu</button>
+</header>
+<div id="stage">
+  <canvas id="game"></canvas>
+  <div id="msg"></div><div id="tip"></div>
+  <div id="over"><div id="card"></div></div>
+</div>
+<footer>
+  <canvas id="mini" width="192" height="128"></canvas>
+  <div id="info"></div>
+  <div id="acts"></div>
+</footer>
+</div>
+<script>
+@include vendor/peerjs.js
+</script>
+<script>
+'use strict';
+@include core/data.js
+@include core/state.js
+@include core/helpers.js
+@include ui/sound.js
+@include world/map.js
+@include graphics/model.js
+@include graphics/buildings.js
+@include graphics/units.js
+@include graphics/nature.js
+@include graphics/terrain.js
+@include world/pathfinding.js
+@include rules/orders.js
+@include rules/combat.js
+@include rules/simulation.js
+@include rules/production.js
+@include rules/ai.js
+@include ui/commands.js
+@include ui/camera.js
+@include ui/command-card.js
+@include graphics/drawing.js
+@include ui/menus.js
+@include ui/input.js
+@include net/protocol.js
+@include net/direct.js
+@include net/lobby.js
+@include main.js
+</script>
+</body>
+</html>
