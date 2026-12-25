@@ -80,7 +80,7 @@ function brain(t,p){
   const size=Math.min(p.wave+S.wave*p.grow,34);
   if(G.t>=S.next&&(sup>=size||supplyUsed(t)>=maxSupply()-3&&sup>10)){
     for(const u of idle)setOrder(u,{k:'amove',x:foe.x,y:foe.y,wave:true});
-    S.wave++;S.next=G.t+p.gap;
+    S.wave++;S.next=G.t+p.gap*MAP_SIZES[G.size||0].gap;
     if(t===1&&!G.auto)say('The enemy army is on the march!','alert');
   }else for(const u of army){
     if(!u.order&&Math.hypot(u.x-rally[0],u.y-rally[1])>180)setOrder(u,{k:'amove',x:rally[0]+(u.id%5-2)*26,y:rally[1]+(u.id%3-1)*26});

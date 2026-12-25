@@ -6,7 +6,7 @@ const maxPacket=()=>room===Direct?15000:4090;
 const TYPE_IDS=['worker','footman','archer','knight','catapult','hq','house','barracks','tower','forge','workshop','mine','crossbowman','healer','ram'];
 let treeList=[],treeMap='';
 function trees(){
-  const map=G.map+':'+G.seed;
+  const map=G.map+':'+G.seed+':'+(G.size||0);
   if(map!==treeMap){treeMap=map;treeList=makeMap(G.map,G.seed).t.reduce((a,v,i)=>(v===3&&a.push(i),a),[])}
   return treeList;
 }
@@ -55,7 +55,7 @@ function pack(){
   const list=trees(),bits=new Uint8Array(Math.ceil(list.length/8));
   list.forEach((i,k)=>{if(G.terr[i]!==3)bits[k>>3]|=1<<(k&7)});
   const arrows=fxs.filter(f=>f.k==='arrow'&&!f.sent).slice(-10).map(f=>(f.sent=true,[f.x,f.y,f.tx,f.ty].map(Math.round)));
-  return{m:NET.match,map:G.map,sd:G.seed,sp:G.speed,ack:NET.ack,t:Math.round(G.t*10)/10,r:[G.res[1].gold,G.res[1].wood],up:G.up,pz:G.paused,
+  return{m:NET.match,map:G.map,sd:G.seed,...(G.size?{sz:G.size}:{}),sp:G.speed,ack:NET.ack,t:Math.round(G.t*10)/10,r:[G.res[1].gold,G.res[1].wood],up:G.up,pz:G.paused,
     w:G.over?(G.over==='win'?0:1):null,st:G.stats[1],mg:NET.msg,e:b64(bytes),q,tr:b64(bits),ar:arrows,
     sh:G.shots.slice(-8).map(s=>[s.sx,s.sy,s.tx,s.ty,s.t*100].map(Math.round))};
 }
@@ -72,7 +72,8 @@ const int=v=>Math.floor(Number(v))||0;
 const levels=u=>({weapons:int(u.weapons),armor:int(u.armor)});
 function unpack(s){
   if(s.m!==NET.match){ // first packet of a match
-    NET.match=s.m;NET.seenMsg=s.mg[0];ME=1;newGame('normal',MAPS[s.map]?s.map:0,clamp(int(s.sd),1,MAX_SEED));G.mp=true;G.speed=speeds.includes(s.sp)?s.sp:1;G.ents=[];byId=new Map();occ=new Int32Array(N);lobbyOpen=false;closeCard();
+    const sz=MAP_SIZES[int(s.sz)]?int(s.sz):0;
+    NET.match=s.m;NET.seenMsg=s.mg[0];ME=1;newGame('normal',MAPS[s.map]?s.map:0,clamp(int(s.sd),1,MAX_SEED),sz);G.mp=true;G.speed=speeds.includes(s.sp)?s.sp:1;G.ents=[];byId=new Map();occ=new Int32Array(N);lobbyOpen=false;closeCard();
     NET.fresh=true;say('You are RED, starting top right. Destroy the blue headquarters.');
   }
   NET.last=performance.now();

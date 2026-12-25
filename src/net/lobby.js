@@ -27,7 +27,7 @@ function onPeers(){
   if(NET.role==='host'){
     if(!NET.peer){
       const g=all.find(p=>!p.sameTab&&p.presence.mp&&p.presence.mp.j===me);
-      if(g){NET.peer=g.peer;NET.match=Date.now();NET.ack=0;NET.msg=[0,''];ME=0;newGame('normal');G.mp=true;G.speed=NET.speed;owed=0;lobbyOpen=false;closeCard();say('Player joined. You are BLUE.','done');sendState()}
+      if(g){NET.peer=g.peer;NET.match=Date.now();NET.ack=0;NET.msg=[0,''];ME=0;newGame('normal',mapNo,randomSeed(),room===Direct?sizeNo:0);G.mp=true;G.speed=NET.speed;owed=0;lobbyOpen=false;closeCard();say('Player joined. You are BLUE.','done');sendState()}
     }else if(!mp||mp.j!==me){if(!G.over)lost('The other player left.')}
     else for(const c of Array.isArray(them.presence.cmds)?them.presence.cmds:[])if(c&&c.n>NET.ack){NET.ack=c.n;if(!G.over)applyRemote(c)}
   }else if(NET.role==='guest'){

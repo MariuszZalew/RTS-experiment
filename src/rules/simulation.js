@@ -30,7 +30,7 @@ function unitStep(e,dt){
       o.t=(o.t||0)+dt;
       const near=Math.hypot(o.x-e.x,o.y-e.y);
       if(travel(e,o.x,o.y,(x,y)=>Math.hypot(o.x-x,o.y-y)<10,dt)||(near<60&&e.stuck>.4)||(near<40&&o.t>6))next(e);
-      else if(o.t>90)next(e);
+      else if(o.t>90*mapScale())next(e);
       break}
     case'amove':case'patrol':{
       e.scan=(e.scan||0)-dt;

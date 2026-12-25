@@ -5,7 +5,8 @@ function clampCam(){
   cam.x=W<w?(W-w)/2:clamp(cam.x,0,W-w);cam.y=H<h?(H-h)/2:clamp(cam.y,0,H-h);
 }
 function centerOn(x,y){cam.x=x-VW/cam.z/2;cam.y=y-VH/cam.z/2;clampCam()}
-function zoomAt(z,p){const w=toWorld(p);cam.z=clamp(z,.45,1.8);cam.x=w.x-p.x/cam.z;cam.y=w.y-p.y/cam.z;clampCam()}
+const minZoom=()=>Math.max(.25,.45/mapScale());
+function zoomAt(z,p){const w=toWorld(p);cam.z=clamp(z,minZoom(),1.8);cam.x=w.x-p.x/cam.z;cam.y=w.y-p.y/cam.z;clampCam()}
 const onScreen=(x,y)=>x>cam.x&&x<cam.x+VW/cam.z&&y>cam.y&&y<cam.y+VH/cam.z;
 function setSel(ids){sel=ids.slice(0,100);mode=null;if(ids.length)beep('select')}
 const sameOnScreen=e=>G.ents.filter(o=>o.team===ME&&o.type===e.type&&onScreen(o.x,o.y)).map(o=>o.id);

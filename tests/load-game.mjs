@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const html = fs.readFileSync(new URL('../outpost_base.html', import.meta.url), 'utf8');
 const gameScript = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 
-const NAMES = `MW MH TS N U B UP MAPS TYPE_IDS NET makeMap newGame add addB get update train research brain DEMO
+const NAMES = `TS U B UP MAPS MAP_SIZES TYPE_IDS NET makeMap newGame setMapSize add addB get update train research brain DEMO
   setOrder supplyCap findPath damage strike acquire retaliate pack unpack sendState trees restore readSave autosave
   setSel actions run command UNIT TEAM Model renderModel`.split(/\s+/);
 
@@ -48,6 +48,7 @@ export function loadGame() {
   vm.runInContext(`${gameScript}
     buildTerrain=repaint=()=>{}; // painting the ground takes 5 s per game and no test reads it
     globalThis.game={${NAMES.join(',')},
+      get MW(){return MW},get MH(){return MH},get W(){return W},get H(){return H},get N(){return N},
       get G(){return G},get sel(){return sel},set ME(v){ME=v},set room(v){room=v},Direct};`, box);
   return box.game;
 }

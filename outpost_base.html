@@ -78,7 +78,14 @@ footer{display:flex;gap:10px;padding:8px;background:#1b2018;border-top:2px solid
 <script>
 'use strict';
 // Game data: map size, units, buildings, upgrades and difficulty levels.
-const TS=32,MW=96,MH=64,W=MW*TS,H=MH*TS,N=MW*MH;
+const TS=32;
+const MAP_SIZES=[
+  {name:'Small',w:96,h:64,mineGold:9000,mines:[],gap:1},
+  {name:'Medium',w:144,h:96,mineGold:10125,mines:[[18,42],[86,78],[20,14]],gap:1.15},
+  {name:'Large',w:192,h:128,mineGold:9000,mines:[[18,76],[14,42],[28,18],[46,108],[84,110],[126,108],[46,74],[48,38],[98,86]],gap:1.3}
+];
+let MW=MAP_SIZES[0].w,MH=MAP_SIZES[0].h,W=MW*TS,H=MH*TS,N=MW*MH;
+const mapScale=()=>(MW/96+MH/64)/2;
 const U={
   worker:{name:'Worker',icon:'⛏️',hp:55,r:9,speed:88,dmg:4,range:8,cd:1.1,sight:7,gold:50,wood:0,sup:1,time:9,info:'Gathers, builds and repairs.'},
   footman:{name:'Footman',icon:'⚔️',hp:130,r:11,speed:78,dmg:13,range:8,cd:1,sight:7,gold:80,wood:0,sup:1,time:11,bonus:{knight:1.8},info:'Tough melee. Strong against knights.'},
@@ -116,8 +123,8 @@ const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;r
 const terrCv=mk(W,H),tx_=terrCv.getContext('2d'),fogCv=mk(MW,MH),fx=fogCv.getContext('2d');
 let G,byId=new Map(),occ=new Int32Array(N);
 let VW=800,VH=500,cam={x:0,y:0,z:1},sel=[],groups={},mode=null,drag=null,mouse={x:0,y:0,in:false},keys={},pointers=new Map(),pinch=null;
-const vis=new Uint8Array(N);
-let ME=0,fogT=0,uiKey='',unitsKey='',msgT=0,fxs=[],lastAlert=null,boxMode=false,muted=false,difficulty='normal',mapNo=0,lastGroup={k:0,t:0},idleIx=0;
+let vis=new Uint8Array(N);
+let ME=0,fogT=0,uiKey='',unitsKey='',msgT=0,fxs=[],lastAlert=null,boxMode=false,muted=false,difficulty='normal',mapNo=0,sizeNo=0,lastGroup={k:0,t:0},idleIx=0;
 
 // Helpers that all parts use: entity lookup, tiles, distances, supply and costs.
 const get=id=>byId.get(id);
@@ -160,37 +167,61 @@ function say(s,snd){if(NET.applying){NET.msg=[NET.msg[0]+1,s];return}$('msg').te
 // Maps and world: the map list, the map generator, new entities and the start of a new game.
 const MAPS=[
   {name:'Lake',draw(blob){
-    blob(47.5,31.5,8,6,1);                    // central lake
-    blob(27,38,3,10,2);blob(37,13,11,2.6,2);  // ridges
-    blob(3,42,6,6,3);blob(20,60,9,5,3);blob(2,61,7,5,3);blob(22,47,3,3,3);
-    blob(12,23,6,5,3);blob(33,55,5,4,3);blob(55,60,8,4,3);blob(34,27,3,4,3);
-    blob(4,4,9,6,3);blob(48,3,7,4,3);
+    const sx=MW/96,sy=MH/64,by=MH-64,b=(x,y,rx,ry,v)=>blob((x+.5)*sx-.5,(y+.5)*sy-.5,rx*sx,ry*sy,v);
+    b(47.5,31.5,8,6,1);                       // central lake
+    b(27,38,3,10,2);b(37,13,11,2.6,2);        // ridges
+    b(3,42,6,6,3);b(20,60,9,5,3);b(2,61,7,5,3);b(22,47,3,3,3);
+    if(by){blob(3,42+by,6,6,3);blob(20,60+by,9,5,3);blob(2,61+by,7,5,3);blob(22,47+by,3,3,3)}
+    b(12,23,6,5,3);b(33,55,5,4,3);b(55,60,8,4,3);b(34,27,3,4,3);
+    b(4,4,9,6,3);b(48,3,7,4,3);
   }},
   {name:'River',draw(blob){
-    blob(47.5,7,3,10,1);blob(47.5,31.5,3,7,1); // river with two fords
-    blob(29,33,7,2.5,2);blob(20,12,3,6,2);
-    blob(3,42,6,6,3);blob(20,60,9,5,3);blob(2,61,7,5,3);blob(22,47,3,3,3);
-    blob(8,28,6,5,3);blob(36,54,4,5,3);blob(37,20,4,4,3);blob(30,4,8,4,3);blob(5,5,7,6,3);
+    const sx=MW/96,sy=MH/64,by=MH-64,b=(x,y,rx,ry,v)=>blob((x+.5)*sx-.5,(y+.5)*sy-.5,rx*sx,ry*sy,v);
+    b(47.5,7,3,10,1);b(47.5,31.5,3,7,1);      // river with two fords
+    b(29,33,7,2.5,2);b(20,12,3,6,2);
+    b(3,42,6,6,3);b(20,60,9,5,3);b(2,61,7,5,3);b(22,47,3,3,3);
+    if(by){blob(3,42+by,6,6,3);blob(20,60+by,9,5,3);blob(2,61+by,7,5,3);blob(22,47+by,3,3,3)}
+    b(8,28,6,5,3);b(36,54,4,5,3);b(37,20,4,4,3);b(30,4,8,4,3);b(5,5,7,6,3);
   }},
   {name:'Highlands',draw(blob){
-    blob(47.5,31.5,3,11,2);blob(26,34,8,2.4,2);blob(36,10,2.6,8,2); // rock walls with passes
-    blob(16,20,5,3,1);
-    blob(3,42,6,6,3);blob(20,60,9,5,3);blob(2,61,7,5,3);blob(22,47,3,3,3);
-    blob(38,30,4,4,3);blob(34,56,5,4,3);blob(54,58,6,4,3);blob(5,8,7,7,3);blob(24,5,6,4,3);
+    const sx=MW/96,sy=MH/64,by=MH-64,b=(x,y,rx,ry,v)=>blob((x+.5)*sx-.5,(y+.5)*sy-.5,rx*sx,ry*sy,v);
+    b(47.5,31.5,3,11,2);b(26,34,8,2.4,2);b(36,10,2.6,8,2); // rock walls with passes
+    b(16,20,5,3,1);
+    b(3,42,6,6,3);b(20,60,9,5,3);b(2,61,7,5,3);b(22,47,3,3,3);
+    if(by){blob(3,42+by,6,6,3);blob(20,60+by,9,5,3);blob(2,61+by,7,5,3);blob(22,47+by,3,3,3)}
+    b(38,30,4,4,3);b(34,56,5,4,3);b(54,58,6,4,3);b(5,8,7,7,3);b(24,5,6,4,3);
   }},
   {name:'Random',draw(blob,rnd){
-    const between=(a,b)=>a+rnd()*(b-a),scatter=(n,v,rx0,rx1,ry0,ry1)=>{for(let i=0;i<n;i++)blob(between(0,MW),between(0,MH),between(rx0,rx1),between(ry0,ry1),v)};
-    scatter(between(2,4),1,3,8,3,7);                                          // lakes
-    scatter(between(1,3),2,7,11,2,3);scatter(between(1,3),2,2,3,7,10);        // ridges across and down
-    scatter(between(4,7),3,3,7,3,5);
-    blob(3,42,6,6,3);blob(20,60,9,5,3);blob(2,61,7,5,3);blob(22,47,3,3,3);    // the same first forests as on the other maps
+    const s=mapScale(),rs=Math.sqrt(s),by=MH-64,between=(a,b)=>a+rnd()*(b-a);
+    const scatter=(n,v,rx0,rx1,ry0,ry1)=>{for(let i=0;i<n;i++)blob(between(0,MW),between(0,MH),between(rx0*rs,rx1*rs),between(ry0*rs,ry1*rs),v)};
+    scatter(between(2,4)*s,1,3,8,3,7);                                        // lakes
+    scatter(between(1,3)*s,2,7,11,2,3);scatter(between(1,3)*s,2,2,3,7,10);    // ridges across and down
+    scatter(between(4,7)*s+(s-1)*6,3,3,7,3,5);
+    blob(3,42+by,6,6,3);blob(20,60+by,9,5,3);blob(2,61+by,7,5,3);blob(22,47+by,3,3,3); // the same first forests as on the other maps
   }}
 ];
 const RANDOM_MAP=MAPS.length-1,MAX_SEED=2147483646;
 const randomSeed=()=>1+Math.floor(Math.random()*MAX_SEED);
-/* walkable from the base to the enemy and to both outer mines over lanes two tiles wide, without felling trees */
+const currentSize=()=>{const i=MAP_SIZES.findIndex(s=>s.w===MW&&s.h===MH);return i>=0?i:0};
+function setMapSize(size){
+  const s=MAP_SIZES[size]?size:0,cfg=MAP_SIZES[s];
+  if(MW===cfg.w&&MH===cfg.h)return s;
+  MW=cfg.w;MH=cfg.h;W=MW*TS;H=MH*TS;N=MW*MH;
+  terrCv.width=W;terrCv.height=H;fogCv.width=MW;fogCv.height=MH;
+  vis=new Uint8Array(N);depthAt=new Float32Array(N);
+  gS=new Float32Array(N);par=new Int32Array(N);mark=new Int32Array(N);stampNo=0;
+  return s;
+}
+/* mine top-left tiles for team 0; team 1 mirrors them */
+function mapMines(size=currentSize()){
+  const sx=MW/96,sy=MH/64,by=MH-64,cfg=MAP_SIZES[size]||MAP_SIZES[0];
+  return[[6,45+by],[Math.round(35*sx),Math.round(44*sy)],[Math.round(36*sx),Math.round(32*sy)],...cfg.mines];
+}
+/* walkable from the base to the enemy and to all outer mines over lanes two tiles wide, without felling trees */
 function allConnected(t){
-  const open=i=>i%MW<MW-1&&i<N-MW&&!t[i]&&!t[i+1]&&!t[i+MW]&&!t[i+MW+1],start=52*MW+15,goals=[11*MW+80,42*MW+33,31*MW+35],seenAt=new Uint8Array(N),todo=[start];
+  const open=i=>i%MW<MW-1&&i<N-MW&&!t[i]&&!t[i+1]&&!t[i+MW]&&!t[i+MW+1],start=(MH-12)*MW+15;
+  const mines=mapMines(),goals=[11*MW+(MW-16),...mines.slice(1).map(([x,y],k)=>(y-(k===1?1:2))*MW+(x-(k===1?1:2)))];
+  const seenAt=new Uint8Array(N),todo=[start];
   while(todo.length){
     const i=todo.pop();
     for(const j of [i-1,i+1,i-MW,i+MW])if(j>=0&&j<N&&!seenAt[j]&&open(j)){seenAt[j]=1;todo.push(j)}
@@ -198,14 +229,15 @@ function allConnected(t){
   return goals.every(i=>seenAt[i]);
 }
 function makeMap(map,seed){
-  const t=Array(N).fill(0),wood=Array(N).fill(0);
+  const t=Array(N).fill(0),wood=Array(N).fill(0),by=MH-64,mines=mapMines();
   let s=map===RANDOM_MAP?seed:12345;const rnd=()=>(s=s*16807%2147483647)/2147483647;
   const put=(x,y,v)=>{for(const [a,b] of [[x,y],[MW-1-x,MH-1-y]])if(inMap(a,b)){t[b*MW+a]=v;wood[b*MW+a]=v===3?90:0}};
   const blob=(cx_,cy_,rx,ry,v)=>{for(let y=Math.floor(cy_-ry);y<=cy_+ry;y++)for(let x=Math.floor(cx_-rx);x<=cx_+rx;x++){const d=((x-cx_)/rx)**2+((y-cy_)/ry)**2;if(d<.75+rnd()*.35)put(x,y,v)}};
   const clear=(x0,y0,w,h)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)put(x,y,0)};
   do{
     t.fill(0);wood.fill(0);MAPS[map].draw(blob,rnd);
-    clear(5,46,16,13);clear(33,42,9,8);clear(35,31,5,5); // the base and the two outer mines
+    clear(5,46+by,16,13);clear(mines[1][0]-2,mines[1][1]-2,9,8);clear(mines[2][0]-1,mines[2][1]-1,5,5); // the base and the two outer mines
+    for(const [mx,my] of mines.slice(3))clear(mx-2,my-2,7,7); // extra expansion mines on larger maps
   }while(map===RANDOM_MAP&&!allConnected(t)); // rnd continues, so each try differs and the seed still fixes the result
   return{t,wood};
 }
@@ -213,29 +245,28 @@ function add(type,team,x,y,done=true){
   const d=U[type]||B[type]||MINE;
   const e={id:G.nid++,type,team,x,y,hp:done?d.hp:d.hp*.1,maxhp:d.hp,prog:done?1:0,cd:0,order:null,q:[],ang:0,carry:0,ck:null,path:null};
   if(!U[type]){e.queue=[];e.qp=0;e.rally=null;e.tx=Math.round(x/TS-d.size/2);e.ty=Math.round(y/TS-d.size/2);stamp(e,e.id)}
-  if(type==='mine')e.gold=9000;
+  if(type==='mine')e.gold=(MAP_SIZES[G.size||0]||MAP_SIZES[0]).mineGold;
   G.ents.push(e);byId.set(e.id,e);return e;
 }
 function stamp(e,v){const s=def(e).size;for(let y=0;y<s;y++)for(let x=0;x<s;x++)occ[(e.ty+y)*MW+e.tx+x]=v}
 const addB=(type,team,tx,ty,done)=>add(type,team,(tx+B_SIZE(type)/2)*TS,(ty+B_SIZE(type)/2)*TS,done);
 const B_SIZE=t=>(B[t]||MINE).size;
-function newGame(diff,map=mapNo,seed=randomSeed()){
-  const m=makeMap(map,seed);
-  G={map,seed,ents:[],nid:1,res:[{gold:400,wood:250},{gold:400,wood:250}],up:[{weapons:0,armor:0},{weapons:0,armor:0}],terr:m.t,wood:m.wood,explored:Array(N).fill(0),
+function newGame(diff,map=mapNo,seed=randomSeed(),size=sizeNo){
+  size=setMapSize(size);
+  const m=makeMap(map,seed),by=MH-64,mines=mapMines(size);
+  G={map,seed,size,ents:[],nid:1,res:[{gold:400,wood:250},{gold:400,wood:250}],up:[{weapons:0,armor:0},{weapons:0,armor:0}],terr:m.t,wood:m.wood,explored:Array(N).fill(0),
     t:0,over:null,auto:false,speed:1,paused:false,diff,aiT:0,shots:[],stats:[{made:0,killed:0},{made:0,killed:0}],ai:[{wave:0,next:0},{wave:0,next:DIFF[diff].first}]};
   byId=new Map();occ=new Int32Array(N);sel=[];groups={};fxs=[];mode=null;lastAlert=null;
   for(const team of [0,1]){
     const P=(x,y,s)=>team?[MW-x-s,MH-y-s]:[x,y];
-    addB('hq',team,...P(9,50,4),true);
-    addB('mine',-1,...P(6,45,3),true);
-    addB('mine',-1,...P(35,44,3),true);
-    addB('mine',-1,...P(36,32,3),true);
+    addB('hq',team,...P(9,50+by,4),true);
+    for(const [mx,my] of mines)addB('mine',-1,...P(mx,my,3),true);
     for(let i=0;i<5;i++){
-      const p=P(14+i%2,49+i,1),w=add('worker',team,(p[0]+.5)*TS,(p[1]+.5)*TS);
+      const p=P(14+i%2,49+by+i,1),w=add('worker',team,(p[0]+.5)*TS,(p[1]+.5)*TS);
       if(i<3)orderGather(w,nearestMine(w));else orderGather(w,null,'wood');
     }
   }
-  cam={x:11*TS,y:52*TS,z:1};centerOn(11*TS,52*TS);
+  cam={x:11*TS,y:(52+by)*TS,z:1};centerOn(11*TS,(52+by)*TS);
   fogT=0;uiKey='';unitsKey='';buildTerrain();updateFog();
 }
 
@@ -850,7 +881,7 @@ function lineClear(x0,y0,x1,y1,r){
   for(let i=1;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(!freeAt(x,y)||!freeAt(x+ox,y+oy)||!freeAt(x-ox,y-oy))return false}
   return true;
 }
-const gS=new Float32Array(N),par=new Int32Array(N),mark=new Int32Array(N);let stampNo=0;
+let gS=new Float32Array(N),par=new Int32Array(N),mark=new Int32Array(N);let stampNo=0;
 /* A*: walk toward (gx,gy) until done(px,py); returns waypoints (partial if unreachable) */
 function findPath(sx,sy,gx,gy,done){
   stampNo+=2;const open=[],push=(i,f)=>{let k=open.length;open.push([f,i]);while(k){const p=(k-1)>>1;if(open[p][0]<=f)break;open[k]=open[p];k=p}open[k]=[f,i]};
@@ -858,7 +889,8 @@ function findPath(sx,sy,gx,gy,done){
   const hx=clamp(tile(gx),0,MW-1),hy=clamp(tile(gy),0,MH-1),heur=(x,y)=>{const a=Math.abs(x-hx),b=Math.abs(y-hy);return Math.max(a,b)+.414*Math.min(a,b)};
   const s=clamp(tile(sy),0,MH-1)*MW+clamp(tile(sx),0,MW-1);
   gS[s]=0;mark[s]=stampNo;par[s]=-1;push(s,0);let best=s,bh=1e9,found=-1,count=0;
-  while(open.length&&count<5000){
+  const limit=Math.max(5000,Math.round(5000*mapScale()*mapScale()));
+  while(open.length&&count<limit){
     const i=pop();if(mark[i]===stampNo+1)continue;mark[i]=stampNo+1;count++;
     const x=i%MW,y=(i/MW)|0,h=heur(x,y);
     if(done((x+.5)*TS,(y+.5)*TS)){found=i;break}
@@ -923,7 +955,7 @@ function nearestMine(e){
 }
 function nearestTree(px,py){
   const x=tile(px),y=tile(py);
-  for(let r=0;r<50;r++){
+  for(let r=0;r<Math.max(50,Math.ceil(MW*.6));r++){
     let best=-1,bd=1e9;
     for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
       if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const a=x+dx,b=y+dy;
@@ -1025,7 +1057,7 @@ function unitStep(e,dt){
       o.t=(o.t||0)+dt;
       const near=Math.hypot(o.x-e.x,o.y-e.y);
       if(travel(e,o.x,o.y,(x,y)=>Math.hypot(o.x-x,o.y-y)<10,dt)||(near<60&&e.stuck>.4)||(near<40&&o.t>6))next(e);
-      else if(o.t>90)next(e);
+      else if(o.t>90*mapScale())next(e);
       break}
     case'amove':case'patrol':{
       e.scan=(e.scan||0)-dt;
@@ -1307,7 +1339,7 @@ function brain(t,p){
   const size=Math.min(p.wave+S.wave*p.grow,34);
   if(G.t>=S.next&&(sup>=size||supplyUsed(t)>=maxSupply()-3&&sup>10)){
     for(const u of idle)setOrder(u,{k:'amove',x:foe.x,y:foe.y,wave:true});
-    S.wave++;S.next=G.t+p.gap;
+    S.wave++;S.next=G.t+p.gap*MAP_SIZES[G.size||0].gap;
     if(t===1&&!G.auto)say('The enemy army is on the march!','alert');
   }else for(const u of army){
     if(!u.order&&Math.hypot(u.x-rally[0],u.y-rally[1])>180)setOrder(u,{k:'amove',x:rally[0]+(u.id%5-2)*26,y:rally[1]+(u.id%3-1)*26});
@@ -1382,7 +1414,8 @@ function clampCam(){
   cam.x=W<w?(W-w)/2:clamp(cam.x,0,W-w);cam.y=H<h?(H-h)/2:clamp(cam.y,0,H-h);
 }
 function centerOn(x,y){cam.x=x-VW/cam.z/2;cam.y=y-VH/cam.z/2;clampCam()}
-function zoomAt(z,p){const w=toWorld(p);cam.z=clamp(z,.45,1.8);cam.x=w.x-p.x/cam.z;cam.y=w.y-p.y/cam.z;clampCam()}
+const minZoom=()=>Math.max(.25,.45/mapScale());
+function zoomAt(z,p){const w=toWorld(p);cam.z=clamp(z,minZoom(),1.8);cam.x=w.x-p.x/cam.z;cam.y=w.y-p.y/cam.z;clampCam()}
 const onScreen=(x,y)=>x>cam.x&&x<cam.x+VW/cam.z&&y>cam.y&&y<cam.y+VH/cam.z;
 function setSel(ids){sel=ids.slice(0,100);mode=null;if(ids.length)beep('select')}
 const sameOnScreen=e=>G.ents.filter(o=>o.team===ME&&o.type===e.type&&onScreen(o.x,o.y)).map(o=>o.id);
@@ -1713,8 +1746,8 @@ const clock=()=>Math.floor(G.t/60)+':'+String(Math.floor(G.t%60)).padStart(2,'0'
 let menuOpen=false;
 function card(html){$('card').innerHTML=html;$('over').style.display='flex';menuOpen=true;drag=null;keys={}}
 function closeCard(){$('over').style.display='none';menuOpen=false;sync()}
-const mapLabel=()=>'Map: '+MAPS[mapNo].name,tempoLabel=()=>'Speed: '+NET.speed+'×';
-const startButtons=()=>`${readSave()?'<button data-a="continue">Continue saved game</button>':''}<button data-a="map">${mapLabel()}</button><br><button data-a="mp">Two players</button><button data-a="easy">Easy</button><button data-a="normal">Normal</button><button data-a="hard">Hard</button><button data-a="demo">Watch demo</button>`;
+const mapLabel=()=>'Map: '+MAPS[mapNo].name,sizeLabel=()=>'Size: '+MAP_SIZES[sizeNo].name+' ('+MAP_SIZES[sizeNo].w+'×'+MAP_SIZES[sizeNo].h+')',tempoLabel=()=>'Speed: '+NET.speed+'×';
+const startButtons=()=>`${readSave()?'<button data-a="continue">Continue saved game</button>':''}<button data-a="map">${mapLabel()}</button><button data-a="size">${sizeLabel()}</button><br><button data-a="mp">Two players</button><button data-a="easy">Easy</button><button data-a="normal">Normal</button><button data-a="hard">Hard</button><button data-a="demo">Watch demo</button>`;
 const help=`<h3>Goal</h3>Destroy the enemy headquarters. Workers gather 🪙 and 🪵, houses raise your supply, a Forge unlocks knights, healers, catapults and rams.
 <h3>Mouse</h3>Drag to box-select · double-click or Ctrl-click selects all of a type · Shift adds<br>Right-click does the smart thing (move, attack, mine, chop, repair, rally) · Shift queues orders<br>Wheel zooms · middle-drag or Space+drag scrolls · minimap left = look, right = order
 <h3>Keys</h3>Arrows scroll · <b>A</b> attack-move · <b>M</b> move · <b>P</b> patrol · <b>H</b> hold · <b>S</b> stop<br><b>Q W E R T Y</b> build or train · <b>X</b> cancel · <b>Delete</b> demolish<br><b>F</b> army · <b>.</b> idle worker · <b>Space</b> jump to alert · <b>Tab</b> next type · <b>Pause</b> button or <b>Enter</b><br>Ctrl/Alt+1–9 saves a group, 1–9 recalls (twice to center)
@@ -1724,12 +1757,13 @@ function menu(){if(G.mp){card(`<h1>Match in progress</h1><button data-a="resume"
 function finish(win){
   if(G.over)return;G.over=win?'win':'lose';beep(win?'win':'alert');
   const s=G.stats[ME];
-  card(`<h1>${win?'Victory!':'Defeat'}</h1><p>${win?'The enemy headquarters lies in ruins.':'Your headquarters has fallen.'}<br>Time ${clock()} · ${G.mp?'two players':G.diff}<br>Units trained: ${s.made} · Enemies destroyed: ${s.killed}</p><h3>Play again</h3>${G.mp?'<button data-a="mp">Two players</button><button data-a="back">Main menu</button>':startButtons()}<button data-a="look">Look around</button>`);
+  card(`<h1>${win?'Victory!':'Defeat'}</h1><p>${win?'The enemy headquarters lies in ruins.':'Your headquarters has fallen.'}<br>Time ${clock()} · ${G.mp?'two players':G.diff} · ${MAP_SIZES[G.size||0].name}<br>Units trained: ${s.made} · Enemies destroyed: ${s.killed}</p><h3>Play again</h3>${G.mp?'<button data-a="mp">Two players</button><button data-a="back">Main menu</button>':startButtons()}<button data-a="look">Look around</button>`);
 }
 $('card').onclick=ev=>{
   const a=ev.target.dataset.a;if(!a)return;
   if(a==='resume'||a==='look'){closeCard();return}
   if(a==='map'){mapNo=(mapNo+1)%MAPS.length;ev.target.textContent=mapLabel();return}
+  if(a==='size'){sizeNo=(sizeNo+1)%MAP_SIZES.length;ev.target.textContent=sizeLabel();return}
   if(a==='tempo'){NET.speed=speeds[(speeds.indexOf(NET.speed)+1)%speeds.length];ev.target.textContent=tempoLabel();return}
   if(a==='continue'){const s=readSave();if(s){leaveMatch();lobbyOpen=false;restore(s);G.paused=false;closeCard()}return}
   if(a==='mp'){if(G.mp){leaveMatch();newGame(difficulty);G.paused=true}lobby();return}
@@ -1752,7 +1786,7 @@ function sync(){
 const speeds=[.5,1,2,4];
 /* one autosave of the game against the computer; storage can be blocked, so failures are ignored */
 const SAVE='outpost-save';
-function readSave(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&&s.G&&s.G.terr&&s.G.terr.length===N&&MAPS[s.G.map]?s:null}catch(e){return null}}
+function readSave(){try{const s=JSON.parse(localStorage.getItem(SAVE)),sz=s&&s.G&&MAP_SIZES[s.G.size||0];return s&&s.G&&sz&&s.G.terr&&s.G.terr.length===sz.w*sz.h&&MAPS[s.G.map]?s:null}catch(e){return null}}
 function autosave(){
   if(G.mp||G.demo||!G.t)return;
   try{if(G.over)localStorage.removeItem(SAVE);else localStorage.setItem(SAVE,JSON.stringify({G,cam,groups}))}catch(e){}
@@ -1882,7 +1916,7 @@ const maxPacket=()=>room===Direct?15000:4090;
 const TYPE_IDS=['worker','footman','archer','knight','catapult','hq','house','barracks','tower','forge','workshop','mine','crossbowman','healer','ram'];
 let treeList=[],treeMap='';
 function trees(){
-  const map=G.map+':'+G.seed;
+  const map=G.map+':'+G.seed+':'+(G.size||0);
   if(map!==treeMap){treeMap=map;treeList=makeMap(G.map,G.seed).t.reduce((a,v,i)=>(v===3&&a.push(i),a),[])}
   return treeList;
 }
@@ -1931,7 +1965,7 @@ function pack(){
   const list=trees(),bits=new Uint8Array(Math.ceil(list.length/8));
   list.forEach((i,k)=>{if(G.terr[i]!==3)bits[k>>3]|=1<<(k&7)});
   const arrows=fxs.filter(f=>f.k==='arrow'&&!f.sent).slice(-10).map(f=>(f.sent=true,[f.x,f.y,f.tx,f.ty].map(Math.round)));
-  return{m:NET.match,map:G.map,sd:G.seed,sp:G.speed,ack:NET.ack,t:Math.round(G.t*10)/10,r:[G.res[1].gold,G.res[1].wood],up:G.up,pz:G.paused,
+  return{m:NET.match,map:G.map,sd:G.seed,...(G.size?{sz:G.size}:{}),sp:G.speed,ack:NET.ack,t:Math.round(G.t*10)/10,r:[G.res[1].gold,G.res[1].wood],up:G.up,pz:G.paused,
     w:G.over?(G.over==='win'?0:1):null,st:G.stats[1],mg:NET.msg,e:b64(bytes),q,tr:b64(bits),ar:arrows,
     sh:G.shots.slice(-8).map(s=>[s.sx,s.sy,s.tx,s.ty,s.t*100].map(Math.round))};
 }
@@ -1948,7 +1982,8 @@ const int=v=>Math.floor(Number(v))||0;
 const levels=u=>({weapons:int(u.weapons),armor:int(u.armor)});
 function unpack(s){
   if(s.m!==NET.match){ // first packet of a match
-    NET.match=s.m;NET.seenMsg=s.mg[0];ME=1;newGame('normal',MAPS[s.map]?s.map:0,clamp(int(s.sd),1,MAX_SEED));G.mp=true;G.speed=speeds.includes(s.sp)?s.sp:1;G.ents=[];byId=new Map();occ=new Int32Array(N);lobbyOpen=false;closeCard();
+    const sz=MAP_SIZES[int(s.sz)]?int(s.sz):0;
+    NET.match=s.m;NET.seenMsg=s.mg[0];ME=1;newGame('normal',MAPS[s.map]?s.map:0,clamp(int(s.sd),1,MAX_SEED),sz);G.mp=true;G.speed=speeds.includes(s.sp)?s.sp:1;G.ents=[];byId=new Map();occ=new Int32Array(N);lobbyOpen=false;closeCard();
     NET.fresh=true;say('You are RED, starting top right. Destroy the blue headquarters.');
   }
   NET.last=performance.now();
@@ -2076,7 +2111,7 @@ const Direct={peer:null,conn:null,me:'HOST',mine:{},theirs:null,cb:null,code:'',
   lobbyCard(){
     if(NET.role==='host')return card(`<h1>Waiting for your friend…</h1><p>Send them this code:</p><p style="font:700 34px monospace;letter-spacing:6px;user-select:all;-webkit-user-select:all">${this.code}</p><button data-a="copy">Copy code</button><button data-a="back">Cancel</button><p>Keep this window open: the game runs in your browser.</p>`);
     if(this.peer)return card(`<h1>${this.me==='HOST'?'Hosting':'Joining'}…</h1><p>${this.status||'Starting the match…'}</p><button data-a="back">Cancel</button>`);
-    card(`<h1>Two players</h1><p>You both open this file. One hosts and sends the code, the other types it in. The host picks the map and speed.</p><button data-a="map">${mapLabel()}</button><button data-a="tempo">${tempoLabel()}</button><br><button data-a="host">Host a game</button><h3>Join a game</h3><input id="code" maxlength="8" placeholder="CODE" autocomplete="off" spellcheck="false" style="font:20px monospace;text-transform:uppercase;width:130px;padding:6px;background:#0d100c;color:#ece7d5;border:1px solid #57634a;border-radius:5px;user-select:text;-webkit-user-select:text"> <button data-a="connect">Join</button><p style="color:#ffb4a8">${this.status}</p><button data-a="back">Back</button>`);
+    card(`<h1>Two players</h1><p>You both open this file. One hosts and sends the code, the other types it in. The host picks the map, size and speed.</p><button data-a="map">${mapLabel()}</button><button data-a="size">${sizeLabel()}</button><button data-a="tempo">${tempoLabel()}</button><br><button data-a="host">Host a game</button><h3>Join a game</h3><input id="code" maxlength="8" placeholder="CODE" autocomplete="off" spellcheck="false" style="font:20px monospace;text-transform:uppercase;width:130px;padding:6px;background:#0d100c;color:#ece7d5;border:1px solid #57634a;border-radius:5px;user-select:text;-webkit-user-select:text"> <button data-a="connect">Join</button><p style="color:#ffb4a8">${this.status}</p><button data-a="back">Back</button>`);
     $('code').onkeydown=e=>{if(e.key==='Enter')this.join(e.target.value)};
   }
 };
@@ -2117,7 +2152,7 @@ function onPeers(){
   if(NET.role==='host'){
     if(!NET.peer){
       const g=all.find(p=>!p.sameTab&&p.presence.mp&&p.presence.mp.j===me);
-      if(g){NET.peer=g.peer;NET.match=Date.now();NET.ack=0;NET.msg=[0,''];ME=0;newGame('normal');G.mp=true;G.speed=NET.speed;owed=0;lobbyOpen=false;closeCard();say('Player joined. You are BLUE.','done');sendState()}
+      if(g){NET.peer=g.peer;NET.match=Date.now();NET.ack=0;NET.msg=[0,''];ME=0;newGame('normal',mapNo,randomSeed(),room===Direct?sizeNo:0);G.mp=true;G.speed=NET.speed;owed=0;lobbyOpen=false;closeCard();say('Player joined. You are BLUE.','done');sendState()}
     }else if(!mp||mp.j!==me){if(!G.over)lost('The other player left.')}
     else for(const c of Array.isArray(them.presence.cmds)?them.presence.cmds:[])if(c&&c.n>NET.ack){NET.ack=c.n;if(!G.over)applyRemote(c)}
   }else if(NET.role==='guest'){
@@ -2173,8 +2208,9 @@ function resize(){
   VW=r.width;VH=r.height;cv.width=VW*d;cv.height=VH*d;clampCam();
 }
 function restore(saved){
-  newGame(saved.G.diff,saved.G.map||0,saved.G.seed);
-  G=saved.G;G.map=G.map||0;byId=new Map(G.ents.map(e=>[e.id,e]));occ=new Int32Array(N);
+  const sz=saved.G.size||0;
+  newGame(saved.G.diff,saved.G.map||0,saved.G.seed,sz);
+  G=saved.G;G.map=G.map||0;G.size=sz;sizeNo=sz;byId=new Map(G.ents.map(e=>[e.id,e]));occ=new Int32Array(N);
   for(const e of G.ents)if(!isU(e))stamp(e,e.id);
   cam=saved.cam;groups=saved.groups||{};clampCam();buildTerrain();updateFog();
 }
@@ -2185,7 +2221,7 @@ function start(saved){
     $('over').style.display='none';menuOpen=false;if(G.over){const w=G.over==='win';G.over=null;finish(w)}
   }else intro();
   new ResizeObserver(resize).observe($('stage'));
-  if(!saved||!saved.G){centerOn(11*TS,52*TS)}
+  if(!saved||!saved.G){centerOn(11*TS,(MH-12)*TS)}
   sync();requestAnimationFrame(frame);
 }
 const hot=window.claude&&window.claude.hot;

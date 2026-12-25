@@ -4,7 +4,7 @@ function lineClear(x0,y0,x1,y1,r){
   for(let i=1;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(!freeAt(x,y)||!freeAt(x+ox,y+oy)||!freeAt(x-ox,y-oy))return false}
   return true;
 }
-const gS=new Float32Array(N),par=new Int32Array(N),mark=new Int32Array(N);let stampNo=0;
+let gS=new Float32Array(N),par=new Int32Array(N),mark=new Int32Array(N);let stampNo=0;
 /* A*: walk toward (gx,gy) until done(px,py); returns waypoints (partial if unreachable) */
 function findPath(sx,sy,gx,gy,done){
   stampNo+=2;const open=[],push=(i,f)=>{let k=open.length;open.push([f,i]);while(k){const p=(k-1)>>1;if(open[p][0]<=f)break;open[k]=open[p];k=p}open[k]=[f,i]};
@@ -12,7 +12,8 @@ function findPath(sx,sy,gx,gy,done){
   const hx=clamp(tile(gx),0,MW-1),hy=clamp(tile(gy),0,MH-1),heur=(x,y)=>{const a=Math.abs(x-hx),b=Math.abs(y-hy);return Math.max(a,b)+.414*Math.min(a,b)};
   const s=clamp(tile(sy),0,MH-1)*MW+clamp(tile(sx),0,MW-1);
   gS[s]=0;mark[s]=stampNo;par[s]=-1;push(s,0);let best=s,bh=1e9,found=-1,count=0;
-  while(open.length&&count<5000){
+  const limit=Math.max(5000,Math.round(5000*mapScale()*mapScale()));
+  while(open.length&&count<limit){
     const i=pop();if(mark[i]===stampNo+1)continue;mark[i]=stampNo+1;count++;
     const x=i%MW,y=(i/MW)|0,h=heur(x,y);
     if(done((x+.5)*TS,(y+.5)*TS)){found=i;break}

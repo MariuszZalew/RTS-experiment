@@ -8,7 +8,7 @@ const RANDOM = 3;
 const seeds = Array.from({ length: 200 }, (_, i) => 1 + i * 10737418);
 const run = seconds => { for (let i = 0; i < seconds * 30; i++) g.update(1 / 30); };
 const plain = v => JSON.parse(JSON.stringify(v));
-const newGame = (map = 0, seed) => { g.room = null; g.ME = 0; g.newGame('normal', map, seed); g.G.aiT = 1e9; };
+const newGame = (map = 0, seed, size = 0) => { g.room = null; g.ME = 0; g.newGame('normal', map, seed, size); g.G.aiT = 1e9; };
 // leaves only the headquarters, so that units meet nobody by accident
 const emptyField = () => { newGame(); for (const e of g.G.ents) if (g.U[e.type]) e.hp = 0; run(0.1); };
 const mines = () => g.G.ents.filter(e => e.type === 'mine');
@@ -194,4 +194,67 @@ test('two full armies fit in one packet of the artifact channel', () => {
   for (let i = 0; i < 6; i++) { const b = g.add('barracks', 1, 1500, 1000); b.rally = { x: 1500, y: 1500 }; }
   const size = JSON.stringify({ mp: { h: 1, g: g.NET.peer }, s: { ...g.pack(), ar: [], sh: [] } }).length;
   assert.ok(size <= 4090, `packet ${size}`);
+});
+
+test('larger map sizes have balanced terrain, symmetry, and mines', () => {
+  assert.deepEqual(plain(g.MAP_SIZES.map(s => [s.name, s.w, s.h])), [['Small', 96, 64], ['Medium', 144, 96], ['Large', 192, 128]]);
+  const smallSample = seeds.slice(0, 40);
+  const density = (sz, v) => {
+    g.setMapSize(sz);
+    return smallSample.reduce((sum, seed) => sum + g.makeMap(RANDOM, seed).t.filter(q => q === v).length / g.N, 0) / smallSample.length;
+  };
+  const smallForest = density(0, 3), smallObs = density(0, 1) + density(0, 2);
+  for (const [sz, expectedMines, expectedGold] of [[1, 12, 121500], [2, 24, 216000]]) {
+    const f = density(sz, 3), o = density(sz, 1) + density(sz, 2);
+    assert.ok(Math.abs(f - smallForest) < 0.05, `size ${sz} forest ${f.toFixed(3)} vs ${smallForest.toFixed(3)}`);
+    assert.ok(Math.abs(o - smallObs) < 0.06, `size ${sz} obstacles ${o.toFixed(3)} vs ${smallObs.toFixed(3)}`);
+    for (const seed of smallSample) {
+      const t = g.makeMap(RANDOM, seed).t;
+      assert.ok(t.every((v, i) => v === t[g.N - 1 - i]), `size ${sz} seed ${seed} not symmetric`);
+    }
+    newGame(0, 1, sz);
+    assert.equal(mines().length, expectedMines, `size ${sz} mines`);
+    assert.equal(mines().reduce((sum, m) => sum + m.gold, 0), expectedGold, `size ${sz} total gold`);
+  }
+  newGame(0, 1, 0);
+});
+
+test('units can walk to the enemy and to each mine on Medium and Large maps', () => {
+  for (const sz of [1, 2]) {
+    for (const map of [0, 1, 2]) { newGame(map, 1, sz); assertReachable(`${g.MAP_SIZES[sz].name} ${g.MAPS[map].name}`); }
+    for (const seed of seeds.slice(0, 30)) { newGame(RANDOM, seed, sz); assertReachable(`${g.MAP_SIZES[sz].name} seed ${seed}`); }
+  }
+  newGame(0, 1, 0);
+});
+
+test('a saved Large game loads properly from a Small session', () => {
+  newGame(RANDOM, 4242, 2); run(1); g.autosave();
+  const terr = plain(g.G.terr), saved = g.readSave();
+  assert.ok(saved, 'readSave should accept Large save');
+  newGame(0, 1, 0);
+  assert.equal(g.MW, 96);
+  g.restore(saved);
+  assert.deepEqual([g.G.size, g.MW, g.MH, g.G.map, g.G.seed, plain(g.G.terr)], [2, 192, 128, RANDOM, 4242, terr]);
+  newGame(0, 1, 0);
+});
+
+test('two-player Direct sync supports Large maps and sanitizes bad sizes', () => {
+  newGame(RANDOM, 4242, 2); g.room = g.Direct; g.G.mp = true; g.NET.match = 1766500000000; g.NET.peer = 'x'.repeat(36);
+  const terr = plain(g.G.terr);
+  const packet = plain(g.pack());
+  assert.equal(packet.sz, 2);
+  newGame(0, 1, 0); g.NET.match = 0; g.unpack(packet);
+  assert.deepEqual([g.G.size, g.MW, g.MH, plain(g.G.terr)], [2, 192, 128, terr]);
+  for (const sz of [-1, 99, 'x', null]) {
+    newGame(0, 1, 0); g.NET.match = 0; g.unpack({ ...packet, sz });
+    assert.equal(g.G.size, 0); assert.equal(g.MW, 96);
+  }
+  newGame(RANDOM, seeds[0], 2); g.room = g.Direct; g.G.mp = true; g.NET.match = 1766500000000; g.NET.peer = 'x'.repeat(36);
+  g.G.ents.length = 0;
+  for (let i = 0; i < 160; i++) g.add('crossbowman', i % 2, 1500 + i, 1000);
+  for (let i = 0; i < 54; i++) g.add('house', i % 2, 1500, 1000);
+  for (let i = 0; i < 6; i++) { const b = g.add('barracks', 1, 1500, 1000); b.rally = { x: 1500, y: 1500 }; }
+  const size = JSON.stringify({ mp: { h: 1, g: g.NET.peer }, s: { ...g.pack(), ar: [], sh: [] } }).length;
+  assert.ok(size <= 15000, `Direct Large packet ${size}`);
+  newGame(0, 1, 0);
 });

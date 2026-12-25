@@ -30,7 +30,7 @@ src/
   vendor/               code of other authors
     peerjs.js           PeerJS, the library for the direct connection
   core/                 data and helpers that all parts use
-    data.js             map size, units, buildings, upgrades, difficulty levels
+    data.js             map sizes, units, buildings, upgrades, difficulty levels
     state.js            shared variables: canvases, game, camera, selection, input
     helpers.js          entity lookup, tiles, distances, supply, costs
   world/                the map and the entities on it
@@ -132,7 +132,7 @@ Limits to know before a change:
 
 - The packet holds the type of an entity in 4 bits, so `TYPE_IDS` can hold 16 names. It holds 15 now.
 - The command card has keys for 5 unit types in one building and for 2 upgrades. The barracks use all 5.
-- A packet must not be larger than the limit in `maxPacket()`. This limit is why `maxSupply()` in `core/helpers.js` is 80 on the artifact channel. A test uses a fixed number of 160 units, so change it when you change `maxSupply()`.
+- A packet must not be larger than the limit in `maxPacket()`. This limit is why `maxSupply()` in `core/helpers.js` is 80 on the artifact channel, and why the artifact channel uses Small maps (`96×64`) only. Medium (`144×96`) and Large (`192×128`) maps are available in single-player and on the direct connection. A test uses a fixed number of 160 units, so change it when you change `maxSupply()`.
 - The packet has no version number, so both players need the same version of the game.
 - A `.js` file in `src/` must not contain the text `<script>` or `</script>`. The page and `tests/load-game.mjs` depend on these tags.
 - The packet holds hit points and the gold of a mine in 2 bytes, so each is 65535 at most.

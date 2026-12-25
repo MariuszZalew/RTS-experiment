@@ -9,7 +9,7 @@ function nearestMine(e){
 }
 function nearestTree(px,py){
   const x=tile(px),y=tile(py);
-  for(let r=0;r<50;r++){
+  for(let r=0;r<Math.max(50,Math.ceil(MW*.6));r++){
     let best=-1,bd=1e9;
     for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
       if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const a=x+dx,b=y+dy;

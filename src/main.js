@@ -29,8 +29,9 @@ function resize(){
   VW=r.width;VH=r.height;cv.width=VW*d;cv.height=VH*d;clampCam();
 }
 function restore(saved){
-  newGame(saved.G.diff,saved.G.map||0,saved.G.seed);
-  G=saved.G;G.map=G.map||0;byId=new Map(G.ents.map(e=>[e.id,e]));occ=new Int32Array(N);
+  const sz=saved.G.size||0;
+  newGame(saved.G.diff,saved.G.map||0,saved.G.seed,sz);
+  G=saved.G;G.map=G.map||0;G.size=sz;sizeNo=sz;byId=new Map(G.ents.map(e=>[e.id,e]));occ=new Int32Array(N);
   for(const e of G.ents)if(!isU(e))stamp(e,e.id);
   cam=saved.cam;groups=saved.groups||{};clampCam();buildTerrain();updateFog();
 }
@@ -41,7 +42,7 @@ function start(saved){
     $('over').style.display='none';menuOpen=false;if(G.over){const w=G.over==='win';G.over=null;finish(w)}
   }else intro();
   new ResizeObserver(resize).observe($('stage'));
-  if(!saved||!saved.G){centerOn(11*TS,52*TS)}
+  if(!saved||!saved.G){centerOn(11*TS,(MH-12)*TS)}
   sync();requestAnimationFrame(frame);
 }
 const hot=window.claude&&window.claude.hot;
