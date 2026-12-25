@@ -6,9 +6,9 @@ import vm from 'node:vm';
 const html = fs.readFileSync(new URL('../outpost_base.html', import.meta.url), 'utf8');
 const gameScript = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 
-const NAMES = `TS U B UP MAPS MAP_SIZES TYPE_IDS NET makeMap newGame setMapSize add addB get update train research brain DEMO
+const NAMES = `TS U B UP MAPS MAP_SIZES TYPE_IDS NET makeMap newGame setMapSize add addB get update train research trade brain DEMO
   setOrder supplyCap findPath damage strike acquire retaliate pack unpack sendState trees restore readSave autosave
-  setSel actions run command UNIT TEAM Model renderModel`.split(/\s+/);
+  setSel actions run command BUILD HEIGHT UNIT TEAM Model renderModel`.split(/\s+/);
 
 class ImageData {
   constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); }

@@ -102,8 +102,10 @@ const B={
   barracks:{name:'Barracks',icon:'🛡️',hp:700,size:3,sight:7,gold:110,wood:80,time:24,trains:['footman','archer','knight','crossbowman','healer'],info:'Trains footmen, archers, knights, crossbowmen and healers.'},
   tower:{name:'Tower',icon:'🗼',hp:500,size:2,sight:10,gold:80,wood:90,time:20,dmg:14,range:230,cd:1,info:'Shoots enemies in range.'},
   forge:{name:'Forge',icon:'⚒️',hp:600,size:3,sight:6,gold:140,wood:90,time:25,info:'Upgrades. Unlocks knights, healers and the workshop.'},
-  workshop:{name:'Workshop',icon:'⚙️',hp:600,size:3,sight:6,gold:150,wood:140,time:28,trains:['catapult','ram'],req:'forge',info:'Trains catapults and rams. Needs a Forge.'}
+  workshop:{name:'Workshop',icon:'⚙️',hp:600,size:3,sight:6,gold:150,wood:140,time:28,trains:['catapult','ram'],req:'forge',info:'Trains catapults and rams. Needs a Forge.'},
+  market:{name:'Market',icon:'🏪',hp:500,size:3,sight:6,gold:80,wood:100,time:20,info:'Trade resources: 100 gold for 50 wood, or 100 wood for 50 gold.'}
 };
+const TRADE_COST=100,TRADE_GAIN=50;
 const MINE={name:'Gold mine',icon:'🪙',size:3,hp:1,sight:0};
 const UP={weapons:{name:'Weapons',max:5,icon:'🗡️',info:'+2 damage to all units'},armor:{name:'Armor',max:3,icon:'🥋',info:'-2 damage taken by units'}};
 const upCost=l=>({gold:100+l*75,wood:50+l*50,time:28+l*8});
@@ -574,6 +576,35 @@ const BUILD={
     wheel(M,31,30,8,7.4,.2);logs(M,-36,33,3,16);crate(M,39,24,1,7);barrel(M,22,38);
     M.tube(MAT.timber,[36,-8,60],[36,-8,30],1.4,1.4,6);
   },
+  market(M,T){
+    // cobble courtyard (barracks/forge/workshop), guild house (house), striped stalls (forge canopy), goods (mine/workshop)
+    M.box(MAT.cobble,0,4,0,92,86,1.6);
+    M.box(MAT.dark,-13,-15,1,50,40,4);M.box(MAT.plaster,-13,-15,5,46,36,19);
+    beams(M,-36,10,3,5,19,4);for(const s of [-1,1])for(const y of [-31,-15,1])M.box(MAT.timber,-13+s*23,y,5,1.6,2,19);
+    M.gable(T.roof,MAT.plaster,-13,-15,24,54,44,21,'x',4);
+    door(M,-13,3.6,1,10,16);windowAt(M,-28,3.4,10,5,7);windowAt(M,2,3.4,10,5,7);
+    M.ball(MAT.gold,-13,4.2,20.5,2.6,.7,2.6,10);M.ball(T.cloth,-13,4.6,20.5,1.7,.6,1.7,10);
+    // right stall: open shed canopy with striped awning and gold counter
+    for(const x of [17,41]){M.box(MAT.timber,x,-24,1,2.4,2.4,29);M.box(MAT.timber,x,2,1,2.4,2.4,20)}
+    M.box(MAT.timber,29,2,19.5,26,2.4,2.2);
+    for(let i=0;i<3;i++){const x0=14+i*10,x1=x0+10,mt=i%2?MAT.plaster:T.roof;
+      M.quad(mt,[x0,4,21],[x1,4,21],[x1,-26,30],[x0,-26,30]);M.quad(MAT.oak,[x0,4,21],[x1,4,21],[x1,4,19],[x0,4,19])}
+    M.box(MAT.plank,29,-8,1,22,10,9);crate(M,22,-8,10,5.5);
+    for(let i=0;i<7;i++)M.ball(MAT.gold,30+hash(i,4)*8,-11+hash(i,5)*6,10.6+hash(i,6)*2,2.1,1.9,1.8,6,.28,i);
+    // front-left stall: striped awning with crates, barrels and logs
+    for(const x of [-41,-21]){M.box(MAT.timber,x,16,1,2.2,2.2,18);M.box(MAT.timber,x,30,1,2.2,2.2,13)}
+    for(let i=0;i<3;i++){const x0=-43+i*8,x1=x0+8,mt=i%2?MAT.plaster:T.roof;
+      M.quad(mt,[x0,32,14],[x1,32,14],[x1,14,19],[x0,14,19]);M.quad(MAT.oak,[x0,32,14],[x1,32,14],[x1,32,12.5],[x0,32,12.5])}
+    M.box(MAT.plank,-31,23,1,18,8,7.5);crate(M,-36,23,8.5,4.5);crate(M,-26,23,8.5,4.5);
+    barrel(M,-16,22);barrel(M,-19,36);logs(M,-31,39,2,10);
+    // front-right trade cart reusing workshop wheels, crate and mine gold
+    M.box(MAT.plank,23,27,5,20,12,2.5);for(const y of [21.5,32.5])M.box(MAT.timber,23,y,7.5,20,1.4,4);
+    for(const y of [20.5,33.5]){wheel(M,17,y,5,5,.3);wheel(M,29,y,5,5,.8)}
+    crate(M,18,27,7.5,5.5);for(let i=0;i<5;i++)M.ball(MAT.gold,26+hash(i,1)*5,24+hash(i,2)*5,8.2+hash(i,3)*1.6,1.9,1.8,1.6,6,.28,i);
+    for(const y of [24,30])M.tube(MAT.pine,[33,y,6],[43,y,3],.9,.9,5);
+    // courtyard lantern post (mine)
+    M.tube(MAT.timber,[6,22,1],[6,22,17],.8,.8,6);M.ball(MAT.glass,6,23,15,1.8,1.8,2.4,7);
+  },
   mine(M){
     M.ball(MAT.dirt,0,10,-3,48,36,8,16,.12,2);
     M.ball(MAT.ore,-2,-12,6,35,27,46,9,.17,5);M.ball(MAT.ore,-25,-3,3,21,22,30,8,.2,8);M.ball(MAT.ore,24,-5,3,23,23,33,8,.2,13);
@@ -589,7 +620,7 @@ const BUILD={
     M.tube(MAT.timber,[-20,30,0],[-20,30,15],.8,.8,6);M.ball(MAT.glass,-20,31,13,1.8,1.8,2.4,7);barrel(M,-29,33);
   }
 };
-const HEIGHT={hq:88,house:52,barracks:66,tower:66,forge:80,workshop:63};
+const HEIGHT={hq:88,house:52,barracks:66,tower:66,forge:80,workshop:63,market:48};
 function scaffold(M,h,top){
   for(const x of [-h+5,0,h-5])for(const y of [-h+10,h-4])M.tube(MAT.pine,[x,y,0],[x,y,top],1.1,1.1,5);
   for(let z=12;z<top;z+=14){
@@ -1229,6 +1260,13 @@ function research(b,k){
   if(!afford(t,c)||b.queue.length>=5){if(t===ME&&!G.auto)say('Not enough resources','no');return false}
   pay(t,c);b.queue.push(k);return true;
 }
+function trade(b,from){
+  const t=b.team,to=from==='gold'?'wood':from==='wood'?'gold':null;
+  if(!to||b.prog<1)return false;
+  if(G.res[t][from]<TRADE_COST){if(t===ME&&!G.auto)say('Not enough '+from,'no');return false}
+  G.res[t][from]-=TRADE_COST;G.res[t][to]+=TRADE_GAIN;
+  return true;
+}
 function cancel(b){
   if(!b.queue.length)return;
   const q=b.queue.pop();pay(b.team,UP[q]?upCost(G.up[b.team][q]):U[q],1);if(!b.queue.length)b.qp=0;
@@ -1303,6 +1341,7 @@ function brain(t,p){
     else if(count('barracks')<p.barracks&&R.gold>220)want='barracks';
     else if(count('tower')<p.towers&&G.t>200)want='tower';
     else if(count('workshop')<1&&done('forge').length&&army.length>=7)want='workshop';
+    else if(count('market')<1&&done('forge').length&&(R.gold>500&&R.wood<150||R.wood>500&&R.gold<150))want='market';
     if(want&&afford(t,B[want]))need(want);
   }
   // army
@@ -1326,6 +1365,8 @@ function brain(t,p){
     const k=G.up[t].weapons<=G.up[t].armor||G.up[t].armor>=UP.armor.max?'weapons':'armor';
     if(G.up[t][k]<UP[k].max&&afford(t,upCost(G.up[t][k]))&&R.gold>200)research(b,k);
   }
+  const mkt=done('market')[0];
+  if(mkt){if(R.gold>600&&R.wood<150)trade(mkt,'gold');else if(R.wood>600&&R.gold<150)trade(mkt,'wood')}
   // defend, then attack
   const bases=mineE.filter(isB);
   const threat=G.ents.find(e=>e.team===1-t&&isU(e)&&bases.some(b=>edgeDist(e.x,e.y,b)<260));
@@ -1450,7 +1491,7 @@ function actions(){
   const list=commandable(),a=[];if(!list.length)return a;
   const units=list.filter(isU);
   if(units.length){
-    if(units.some(u=>u.type==='worker'))[['Q','house'],['W','barracks'],['E','tower'],['R','forge'],['T','workshop'],['Y','hq']].forEach(([k,t])=>{
+    if(units.some(u=>u.type==='worker'))[['Q','house'],['W','barracks'],['E','tower'],['R','forge'],['T','workshop'],['Y','hq'],['U','market']].forEach(([k,t])=>{
       const d=B[t];a.push({k,n:d.name,i:d.icon,cost:d,tip:d.info,lock:d.req&&!hasDone(ME,d.req),on:mode&&mode.build===t,f:()=>{if(d.req&&!hasDone(ME,d.req))return say(d.name+' needs a '+B[d.req].name,'no');mode={build:t}}});
     });
     a.push({k:'A',n:'Attack',i:'🎯',tip:'Attack-move: fight anything on the way. Click a target or a spot.',on:mode&&mode.order==='amove',f:()=>mode={order:'amove'}},
@@ -1463,6 +1504,9 @@ function actions(){
     const best=()=>[...same].sort((x,y)=>x.queue.length-y.queue.length)[0];
     if(same.length&&d.trains)d.trains.forEach((t,i)=>{const u=U[t],lock=u.req&&!hasDone(ME,u.req);a.push({k:'QWERT'[i],n:u.name,i:u.icon,cost:u,lock,tip:u.info+` Supply ${u.sup}.`,f:()=>act({a:'train',id:best().id,u:t})})});
     if(same.length&&e.type==='forge')Object.keys(UP).forEach((k,i)=>{const l=G.up[ME][k];if(l<UP[k].max)a.push({k:'QW'[i],n:UP[k].name+' '+(l+1),i:UP[k].icon,cost:upCost(l),tip:UP[k].info,f:()=>act({a:'research',id:best().id,k})})});
+    if(same.length&&e.type==='market')[['Q','gold','wood','Wood','🪵'],['W','wood','gold','Gold','🪙']].forEach(([k,from,to,name,i])=>{
+      a.push({k,n:`+${TRADE_GAIN} ${name}`,i,cost:{gold:from==='gold'?TRADE_COST:0,wood:from==='wood'?TRADE_COST:0},tip:`Trade ${TRADE_COST} ${from} for ${TRADE_GAIN} ${to}.`,f:()=>act({a:'trade',id:best().id,from})});
+    });
     if(e.queue&&e.queue.length)a.push({k:'X',n:'Cancel',i:'↩️',tip:'Cancel the last queued item (full refund).',f:()=>act({a:'cancel',id:e.id})});
     if(e.prog<1)a.push({k:'X',n:'Cancel',i:'✖️',tip:'Cancel construction (75% refund).',f:()=>act({a:'scrap',id:e.id})});
   }
@@ -1596,6 +1640,9 @@ function drawBuilding(e){
     const turn=busy?Math.floor(t*12)%8:0,S=cached('gear'+turn,()=>{const M=new Model(),a=turn/8*Math.PI/5;M.tube(MAT.iron,[0,0,0],[0,2.4,0],7.4,7.4,20);for(let i=0;i<10;i++){const q=a+i*Math.PI/5;M.tube(MAT.steel,[Math.cos(q)*6.5,1.2,Math.sin(q)*6.5],[Math.cos(q)*10,1.2,Math.sin(q)*10],1.7,1.4,4)}
       M.tube(MAT.steel,[0,2.4,0],[0,3,0],6,6,18);for(let i=0;i<5;i++){const q=a+i*Math.PI/2.5;M.tube(MAT.hole,[Math.cos(q)*3.7,3,Math.sin(q)*3.7],[Math.cos(q)*3.7,3.2,Math.sin(q)*3.7],1.3,1.3,7)}M.tube(MAT.gold,[0,2,0],[0,5,0],1.8,1.8,8);for(let i=0;i<M.p.length;i+=3)M.p[i+2]+=60;return renderModel(M,{ao:3,flat:true})});
     put(S,...spot(e,0,17.6,-17.4));
+  }else if(e.type==='market'){
+    const [fx_,fy_]=spot(e,-13,-15,45);flag(fx_,fy_,T,t,16);
+    const [lx,ly]=spot(e,6,23,16);glow(lx,ly,14,'255,180,80',.35+Math.sin(t*7)*.06);
   }
   const hurt=e.hp/e.maxhp;
   if(hurt<.6){smoke(x-h*.45,y-16,t,'45,40,38');fire(x-h*.45,y+2,8,t)}
@@ -1750,7 +1797,7 @@ const mapLabel=()=>'Map: '+MAPS[mapNo].name,sizeLabel=()=>'Size: '+MAP_SIZES[siz
 const startButtons=()=>`${readSave()?'<button data-a="continue">Continue saved game</button>':''}<button data-a="map">${mapLabel()}</button><button data-a="size">${sizeLabel()}</button><br><button data-a="mp">Two players</button><button data-a="easy">Easy</button><button data-a="normal">Normal</button><button data-a="hard">Hard</button><button data-a="demo">Watch demo</button>`;
 const help=`<h3>Goal</h3>Destroy the enemy headquarters. Workers gather 🪙 and 🪵, houses raise your supply, a Forge unlocks knights, healers, catapults and rams.
 <h3>Mouse</h3>Drag to box-select · double-click or Ctrl-click selects all of a type · Shift adds<br>Right-click does the smart thing (move, attack, mine, chop, repair, rally) · Shift queues orders<br>Wheel zooms · middle-drag or Space+drag scrolls · minimap left = look, right = order
-<h3>Keys</h3>Arrows scroll · <b>A</b> attack-move · <b>M</b> move · <b>P</b> patrol · <b>H</b> hold · <b>S</b> stop<br><b>Q W E R T Y</b> build or train · <b>X</b> cancel · <b>Delete</b> demolish<br><b>F</b> army · <b>.</b> idle worker · <b>Space</b> jump to alert · <b>Tab</b> next type · <b>Pause</b> button or <b>Enter</b><br>Ctrl/Alt+1–9 saves a group, 1–9 recalls (twice to center)
+<h3>Keys</h3>Arrows scroll · <b>A</b> attack-move · <b>M</b> move · <b>P</b> patrol · <b>H</b> hold · <b>S</b> stop<br><b>Q W E R T Y U</b> build or train · <b>X</b> cancel · <b>Delete</b> demolish<br><b>F</b> army · <b>.</b> idle worker · <b>Space</b> jump to alert · <b>Tab</b> next type · <b>Pause</b> button or <b>Enter</b><br>Ctrl/Alt+1–9 saves a group, 1–9 recalls (twice to center)
 <h3>Touch</h3>Tap to select or order · drag to scroll · pinch to zoom · <b>Box</b> button to drag-select`;
 function intro(){card(`<h1>Outpost</h1><h3>Start a game</h3>${startButtons()}${help}`)}
 function menu(){if(G.mp){card(`<h1>Match in progress</h1><button data-a="resume">Resume</button><button data-a="back">Leave match</button>${help}`);return}card(`<h1>Paused</h1><button data-a="resume">Resume</button><h3>New game</h3>${startButtons()}${help}`)}
@@ -1913,7 +1960,7 @@ let room=null,roomTried=false,lobbyOpen=false;
 const NET={role:null,peer:null,match:0,seq:0,ack:0,cmds:[],applying:false,msg:[0,''],seenMsg:0,last:0,speed:1,wait:0};
 /* PeerJS refuses messages of 16300 bytes, the artifact channel stops at 4096 */
 const maxPacket=()=>room===Direct?15000:4090;
-const TYPE_IDS=['worker','footman','archer','knight','catapult','hq','house','barracks','tower','forge','workshop','mine','crossbowman','healer','ram'];
+const TYPE_IDS=['worker','footman','archer','knight','catapult','hq','house','barracks','tower','forge','workshop','mine','crossbowman','healer','ram','market'];
 let treeList=[],treeMap='';
 function trees(){
   const map=G.map+':'+G.seed+':'+(G.size||0);
@@ -1940,6 +1987,7 @@ function run(c){
   else if(c.a==='place'){const w=units.filter(u=>u.type==='worker');if(w.length&&B[c.type])place(c.type,ME,c.tx|0,c.ty|0,[w[0]],c.queue)}
   else if(c.a==='train'){if(mineB&&(B[b.type].trains||[]).includes(c.u))train(b,c.u)}
   else if(c.a==='research'){if(mineB&&b.type==='forge'&&UP[c.k])research(b,c.k)}
+  else if(c.a==='trade'){if(mineB&&b.type==='market')trade(b,c.from)}
   else if(c.a==='cancel'){if(mineB)cancel(b)}
   else if(c.a==='scrap'){const e=get(c.id);if(e&&e.team===ME)scrap(e)}
 }

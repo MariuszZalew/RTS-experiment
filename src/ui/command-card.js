@@ -4,7 +4,7 @@ function actions(){
   const list=commandable(),a=[];if(!list.length)return a;
   const units=list.filter(isU);
   if(units.length){
-    if(units.some(u=>u.type==='worker'))[['Q','house'],['W','barracks'],['E','tower'],['R','forge'],['T','workshop'],['Y','hq']].forEach(([k,t])=>{
+    if(units.some(u=>u.type==='worker'))[['Q','house'],['W','barracks'],['E','tower'],['R','forge'],['T','workshop'],['Y','hq'],['U','market']].forEach(([k,t])=>{
       const d=B[t];a.push({k,n:d.name,i:d.icon,cost:d,tip:d.info,lock:d.req&&!hasDone(ME,d.req),on:mode&&mode.build===t,f:()=>{if(d.req&&!hasDone(ME,d.req))return say(d.name+' needs a '+B[d.req].name,'no');mode={build:t}}});
     });
     a.push({k:'A',n:'Attack',i:'🎯',tip:'Attack-move: fight anything on the way. Click a target or a spot.',on:mode&&mode.order==='amove',f:()=>mode={order:'amove'}},
@@ -17,6 +17,9 @@ function actions(){
     const best=()=>[...same].sort((x,y)=>x.queue.length-y.queue.length)[0];
     if(same.length&&d.trains)d.trains.forEach((t,i)=>{const u=U[t],lock=u.req&&!hasDone(ME,u.req);a.push({k:'QWERT'[i],n:u.name,i:u.icon,cost:u,lock,tip:u.info+` Supply ${u.sup}.`,f:()=>act({a:'train',id:best().id,u:t})})});
     if(same.length&&e.type==='forge')Object.keys(UP).forEach((k,i)=>{const l=G.up[ME][k];if(l<UP[k].max)a.push({k:'QW'[i],n:UP[k].name+' '+(l+1),i:UP[k].icon,cost:upCost(l),tip:UP[k].info,f:()=>act({a:'research',id:best().id,k})})});
+    if(same.length&&e.type==='market')[['Q','gold','wood','Wood','🪵'],['W','wood','gold','Gold','🪙']].forEach(([k,from,to,name,i])=>{
+      a.push({k,n:`+${TRADE_GAIN} ${name}`,i,cost:{gold:from==='gold'?TRADE_COST:0,wood:from==='wood'?TRADE_COST:0},tip:`Trade ${TRADE_COST} ${from} for ${TRADE_GAIN} ${to}.`,f:()=>act({a:'trade',id:best().id,from})});
+    });
     if(e.queue&&e.queue.length)a.push({k:'X',n:'Cancel',i:'↩️',tip:'Cancel the last queued item (full refund).',f:()=>act({a:'cancel',id:e.id})});
     if(e.prog<1)a.push({k:'X',n:'Cancel',i:'✖️',tip:'Cancel construction (75% refund).',f:()=>act({a:'scrap',id:e.id})});
   }

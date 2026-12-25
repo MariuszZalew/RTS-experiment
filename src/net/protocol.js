@@ -3,7 +3,7 @@ let room=null,roomTried=false,lobbyOpen=false;
 const NET={role:null,peer:null,match:0,seq:0,ack:0,cmds:[],applying:false,msg:[0,''],seenMsg:0,last:0,speed:1,wait:0};
 /* PeerJS refuses messages of 16300 bytes, the artifact channel stops at 4096 */
 const maxPacket=()=>room===Direct?15000:4090;
-const TYPE_IDS=['worker','footman','archer','knight','catapult','hq','house','barracks','tower','forge','workshop','mine','crossbowman','healer','ram'];
+const TYPE_IDS=['worker','footman','archer','knight','catapult','hq','house','barracks','tower','forge','workshop','mine','crossbowman','healer','ram','market'];
 let treeList=[],treeMap='';
 function trees(){
   const map=G.map+':'+G.seed+':'+(G.size||0);
@@ -30,6 +30,7 @@ function run(c){
   else if(c.a==='place'){const w=units.filter(u=>u.type==='worker');if(w.length&&B[c.type])place(c.type,ME,c.tx|0,c.ty|0,[w[0]],c.queue)}
   else if(c.a==='train'){if(mineB&&(B[b.type].trains||[]).includes(c.u))train(b,c.u)}
   else if(c.a==='research'){if(mineB&&b.type==='forge'&&UP[c.k])research(b,c.k)}
+  else if(c.a==='trade'){if(mineB&&b.type==='market')trade(b,c.from)}
   else if(c.a==='cancel'){if(mineB)cancel(b)}
   else if(c.a==='scrap'){const e=get(c.id);if(e&&e.team===ME)scrap(e)}
 }

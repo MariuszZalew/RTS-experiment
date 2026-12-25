@@ -44,6 +44,7 @@ function brain(t,p){
     else if(count('barracks')<p.barracks&&R.gold>220)want='barracks';
     else if(count('tower')<p.towers&&G.t>200)want='tower';
     else if(count('workshop')<1&&done('forge').length&&army.length>=7)want='workshop';
+    else if(count('market')<1&&done('forge').length&&(R.gold>500&&R.wood<150||R.wood>500&&R.gold<150))want='market';
     if(want&&afford(t,B[want]))need(want);
   }
   // army
@@ -67,6 +68,8 @@ function brain(t,p){
     const k=G.up[t].weapons<=G.up[t].armor||G.up[t].armor>=UP.armor.max?'weapons':'armor';
     if(G.up[t][k]<UP[k].max&&afford(t,upCost(G.up[t][k]))&&R.gold>200)research(b,k);
   }
+  const mkt=done('market')[0];
+  if(mkt){if(R.gold>600&&R.wood<150)trade(mkt,'gold');else if(R.wood>600&&R.gold<150)trade(mkt,'wood')}
   // defend, then attack
   const bases=mineE.filter(isB);
   const threat=G.ents.find(e=>e.team===1-t&&isU(e)&&bases.some(b=>edgeDist(e.x,e.y,b)<260));

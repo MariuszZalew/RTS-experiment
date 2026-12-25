@@ -126,6 +126,35 @@ const BUILD={
     wheel(M,31,30,8,7.4,.2);logs(M,-36,33,3,16);crate(M,39,24,1,7);barrel(M,22,38);
     M.tube(MAT.timber,[36,-8,60],[36,-8,30],1.4,1.4,6);
   },
+  market(M,T){
+    // cobble courtyard (barracks/forge/workshop), guild house (house), striped stalls (forge canopy), goods (mine/workshop)
+    M.box(MAT.cobble,0,4,0,92,86,1.6);
+    M.box(MAT.dark,-13,-15,1,50,40,4);M.box(MAT.plaster,-13,-15,5,46,36,19);
+    beams(M,-36,10,3,5,19,4);for(const s of [-1,1])for(const y of [-31,-15,1])M.box(MAT.timber,-13+s*23,y,5,1.6,2,19);
+    M.gable(T.roof,MAT.plaster,-13,-15,24,54,44,21,'x',4);
+    door(M,-13,3.6,1,10,16);windowAt(M,-28,3.4,10,5,7);windowAt(M,2,3.4,10,5,7);
+    M.ball(MAT.gold,-13,4.2,20.5,2.6,.7,2.6,10);M.ball(T.cloth,-13,4.6,20.5,1.7,.6,1.7,10);
+    // right stall: open shed canopy with striped awning and gold counter
+    for(const x of [17,41]){M.box(MAT.timber,x,-24,1,2.4,2.4,29);M.box(MAT.timber,x,2,1,2.4,2.4,20)}
+    M.box(MAT.timber,29,2,19.5,26,2.4,2.2);
+    for(let i=0;i<3;i++){const x0=14+i*10,x1=x0+10,mt=i%2?MAT.plaster:T.roof;
+      M.quad(mt,[x0,4,21],[x1,4,21],[x1,-26,30],[x0,-26,30]);M.quad(MAT.oak,[x0,4,21],[x1,4,21],[x1,4,19],[x0,4,19])}
+    M.box(MAT.plank,29,-8,1,22,10,9);crate(M,22,-8,10,5.5);
+    for(let i=0;i<7;i++)M.ball(MAT.gold,30+hash(i,4)*8,-11+hash(i,5)*6,10.6+hash(i,6)*2,2.1,1.9,1.8,6,.28,i);
+    // front-left stall: striped awning with crates, barrels and logs
+    for(const x of [-41,-21]){M.box(MAT.timber,x,16,1,2.2,2.2,18);M.box(MAT.timber,x,30,1,2.2,2.2,13)}
+    for(let i=0;i<3;i++){const x0=-43+i*8,x1=x0+8,mt=i%2?MAT.plaster:T.roof;
+      M.quad(mt,[x0,32,14],[x1,32,14],[x1,14,19],[x0,14,19]);M.quad(MAT.oak,[x0,32,14],[x1,32,14],[x1,32,12.5],[x0,32,12.5])}
+    M.box(MAT.plank,-31,23,1,18,8,7.5);crate(M,-36,23,8.5,4.5);crate(M,-26,23,8.5,4.5);
+    barrel(M,-16,22);barrel(M,-19,36);logs(M,-31,39,2,10);
+    // front-right trade cart reusing workshop wheels, crate and mine gold
+    M.box(MAT.plank,23,27,5,20,12,2.5);for(const y of [21.5,32.5])M.box(MAT.timber,23,y,7.5,20,1.4,4);
+    for(const y of [20.5,33.5]){wheel(M,17,y,5,5,.3);wheel(M,29,y,5,5,.8)}
+    crate(M,18,27,7.5,5.5);for(let i=0;i<5;i++)M.ball(MAT.gold,26+hash(i,1)*5,24+hash(i,2)*5,8.2+hash(i,3)*1.6,1.9,1.8,1.6,6,.28,i);
+    for(const y of [24,30])M.tube(MAT.pine,[33,y,6],[43,y,3],.9,.9,5);
+    // courtyard lantern post (mine)
+    M.tube(MAT.timber,[6,22,1],[6,22,17],.8,.8,6);M.ball(MAT.glass,6,23,15,1.8,1.8,2.4,7);
+  },
   mine(M){
     M.ball(MAT.dirt,0,10,-3,48,36,8,16,.12,2);
     M.ball(MAT.ore,-2,-12,6,35,27,46,9,.17,5);M.ball(MAT.ore,-25,-3,3,21,22,30,8,.2,8);M.ball(MAT.ore,24,-5,3,23,23,33,8,.2,13);
@@ -141,7 +170,7 @@ const BUILD={
     M.tube(MAT.timber,[-20,30,0],[-20,30,15],.8,.8,6);M.ball(MAT.glass,-20,31,13,1.8,1.8,2.4,7);barrel(M,-29,33);
   }
 };
-const HEIGHT={hq:88,house:52,barracks:66,tower:66,forge:80,workshop:63};
+const HEIGHT={hq:88,house:52,barracks:66,tower:66,forge:80,workshop:63,market:48};
 function scaffold(M,h,top){
   for(const x of [-h+5,0,h-5])for(const y of [-h+10,h-4])M.tube(MAT.pine,[x,y,0],[x,y,top],1.1,1.1,5);
   for(let z=12;z<top;z+=14){

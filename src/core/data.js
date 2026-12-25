@@ -23,8 +23,10 @@ const B={
   barracks:{name:'Barracks',icon:'🛡️',hp:700,size:3,sight:7,gold:110,wood:80,time:24,trains:['footman','archer','knight','crossbowman','healer'],info:'Trains footmen, archers, knights, crossbowmen and healers.'},
   tower:{name:'Tower',icon:'🗼',hp:500,size:2,sight:10,gold:80,wood:90,time:20,dmg:14,range:230,cd:1,info:'Shoots enemies in range.'},
   forge:{name:'Forge',icon:'⚒️',hp:600,size:3,sight:6,gold:140,wood:90,time:25,info:'Upgrades. Unlocks knights, healers and the workshop.'},
-  workshop:{name:'Workshop',icon:'⚙️',hp:600,size:3,sight:6,gold:150,wood:140,time:28,trains:['catapult','ram'],req:'forge',info:'Trains catapults and rams. Needs a Forge.'}
+  workshop:{name:'Workshop',icon:'⚙️',hp:600,size:3,sight:6,gold:150,wood:140,time:28,trains:['catapult','ram'],req:'forge',info:'Trains catapults and rams. Needs a Forge.'},
+  market:{name:'Market',icon:'🏪',hp:500,size:3,sight:6,gold:80,wood:100,time:20,info:'Trade resources: 100 gold for 50 wood, or 100 wood for 50 gold.'}
 };
+const TRADE_COST=100,TRADE_GAIN=50;
 const MINE={name:'Gold mine',icon:'🪙',size:3,hp:1,sight:0};
 const UP={weapons:{name:'Weapons',max:5,icon:'🗡️',info:'+2 damage to all units'},armor:{name:'Armor',max:3,icon:'🥋',info:'-2 damage taken by units'}};
 const upCost=l=>({gold:100+l*75,wood:50+l*50,time:28+l*8});

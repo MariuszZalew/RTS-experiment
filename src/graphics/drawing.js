@@ -77,6 +77,9 @@ function drawBuilding(e){
     const turn=busy?Math.floor(t*12)%8:0,S=cached('gear'+turn,()=>{const M=new Model(),a=turn/8*Math.PI/5;M.tube(MAT.iron,[0,0,0],[0,2.4,0],7.4,7.4,20);for(let i=0;i<10;i++){const q=a+i*Math.PI/5;M.tube(MAT.steel,[Math.cos(q)*6.5,1.2,Math.sin(q)*6.5],[Math.cos(q)*10,1.2,Math.sin(q)*10],1.7,1.4,4)}
       M.tube(MAT.steel,[0,2.4,0],[0,3,0],6,6,18);for(let i=0;i<5;i++){const q=a+i*Math.PI/2.5;M.tube(MAT.hole,[Math.cos(q)*3.7,3,Math.sin(q)*3.7],[Math.cos(q)*3.7,3.2,Math.sin(q)*3.7],1.3,1.3,7)}M.tube(MAT.gold,[0,2,0],[0,5,0],1.8,1.8,8);for(let i=0;i<M.p.length;i+=3)M.p[i+2]+=60;return renderModel(M,{ao:3,flat:true})});
     put(S,...spot(e,0,17.6,-17.4));
+  }else if(e.type==='market'){
+    const [fx_,fy_]=spot(e,-13,-15,45);flag(fx_,fy_,T,t,16);
+    const [lx,ly]=spot(e,6,23,16);glow(lx,ly,14,'255,180,80',.35+Math.sin(t*7)*.06);
   }
   const hurt=e.hp/e.maxhp;
   if(hurt<.6){smoke(x-h*.45,y-16,t,'45,40,38');fire(x-h*.45,y+2,8,t)}

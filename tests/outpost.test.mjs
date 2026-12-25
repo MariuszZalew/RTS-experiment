@@ -258,3 +258,48 @@ test('two-player Direct sync supports Large maps and sanitizes bad sizes', () =>
   assert.ok(size <= 15000, `Direct Large packet ${size}`);
   newGame(0, 1, 0);
 });
+
+test('market trades 100 of one resource for 50 of the other and validates rules', () => {
+  emptyField();
+  const site = g.add('market', 0, 30 * g.TS, 55 * g.TS, false);
+  g.G.res[0] = { gold: 150, wood: 50 };
+  assert.equal(g.trade(site, 'gold'), false, 'cannot trade while building');
+  site.prog = 1; site.hp = site.maxhp;
+  assert.equal(g.trade(site, 'gold'), true);
+  assert.deepEqual(plain(g.G.res[0]), { gold: 50, wood: 100 });
+  assert.equal(g.trade(site, 'gold'), false, 'not enough gold');
+  assert.equal(g.trade(site, 'stone'), false, 'invalid resource');
+  assert.equal(g.trade(site, 'wood'), true);
+  assert.deepEqual(plain(g.G.res[0]), { gold: 100, wood: 0 });
+  assert.deepEqual(plain(g.G.res[1]), { gold: 400, wood: 250 });
+});
+
+test('market command card, worker build key, model and multiplayer sync', () => {
+  emptyField();
+  const worker = g.add('worker', 0, 24 * g.TS, 55 * g.TS);
+  g.setSel([worker.id]);
+  const buildBtn = g.actions().find(a => a.n === 'Market');
+  assert.ok(buildBtn && buildBtn.k === 'U');
+
+  const mkt = g.add('market', 0, 30 * g.TS, 55 * g.TS);
+  g.setSel([mkt.id]);
+  assert.deepEqual(plain(g.actions().map(a => a.k)), ['Q', 'W']);
+
+  const M = new g.Model();
+  g.BUILD.market(M, g.TEAM[0]);
+  assert.ok(M.p.length > 0 && M.p.every(Number.isFinite));
+  let maxZ = -Infinity;
+  for (let i = 2; i < M.p.length; i += 3) if (M.p[i] > maxZ) maxZ = M.p[i];
+  assert.ok(maxZ <= g.HEIGHT.market, `market maxZ ${maxZ} > HEIGHT.market ${g.HEIGHT.market}`);
+
+  // multiplayer packet round-trip + trade command
+  assert.equal(g.TYPE_IDS.indexOf('market'), 15);
+  assert.equal(g.TYPE_IDS.length, 16);
+  g.G.res[0] = { gold: 200, wood: 0 };
+  g.run({ a: 'trade', id: mkt.id, from: 'gold' });
+  assert.deepEqual(plain(g.G.res[0]), { gold: 100, wood: 50 });
+  g.G.mp = true; g.NET.match = 1;
+  const packet = plain(g.pack());
+  newGame(0); g.NET.match = 0; g.unpack(packet);
+  assert.ok(g.G.ents.some(e => e.id === mkt.id && e.type === 'market'));
+});

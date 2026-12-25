@@ -14,6 +14,13 @@ function research(b,k){
   if(!afford(t,c)||b.queue.length>=5){if(t===ME&&!G.auto)say('Not enough resources','no');return false}
   pay(t,c);b.queue.push(k);return true;
 }
+function trade(b,from){
+  const t=b.team,to=from==='gold'?'wood':from==='wood'?'gold':null;
+  if(!to||b.prog<1)return false;
+  if(G.res[t][from]<TRADE_COST){if(t===ME&&!G.auto)say('Not enough '+from,'no');return false}
+  G.res[t][from]-=TRADE_COST;G.res[t][to]+=TRADE_GAIN;
+  return true;
+}
 function cancel(b){
   if(!b.queue.length)return;
   const q=b.queue.pop();pay(b.team,UP[q]?upCost(G.up[b.team][q]):U[q],1);if(!b.queue.length)b.qp=0;
